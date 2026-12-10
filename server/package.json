@@ -27,7 +27,7 @@
     "prismarine-provider-anvil": "^2.13.0",
     "prismarine-registry": "^1.12.0",
     "ssh2": "^1.16.0",
-    "ws": "^8.18.0",
+    "ws": "^8.23.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
