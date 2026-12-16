@@ -443,6 +443,28 @@ export const STEAM_GAME_PRESETS: SteamGamePreset[] = [
     notes: 'Pick the gamemode, map and slots on the Garry’s Mod tab; addons, gamemodes and maps go on the Addons page or come from the Workshop tab. Other settings live in garrysmod/cfg/server.cfg.',
   },
   {
+    id: 'sbox',
+    label: 's&box',
+    appId: '1892930',
+    defaultPort: 27015,
+    portProtocol: 'udp',
+    hosts: ['win32', 'linux'],
+    executable: { win32: 'sbox-server.exe', linux: 'sbox-server' },
+    buildLaunchArgs: (server) => [
+      '+game', 'facepunch.sandbox', 'facepunch.flatgrass',
+      '+hostname', server.name,
+      '+port', String(server.server_port),
+      ...extraArgs(server),
+    ],
+    stopStrategy: { kind: 'signal', signal: 'SIGTERM' },
+    needsExecuteBit: true,
+    notes:
+      'Game package, map package, server name and optional Steam game-server token are configurable in Game settings. ' +
+      'Players connect with the lobby ID shown by the server’s status command. Steamworks needs Steam client binaries: ' +
+      'Linux sandboxed instances get the SteamCMD library linked automatically; on Windows, install the Steam client or ' +
+      'configure the SteamCMD client DLL registry values for the Outpost service account as described in Facepunch’s dedicated-server guide.',
+  },
+  {
     id: 'l4d2',
     label: 'Left 4 Dead 2',
     appId: '222860',

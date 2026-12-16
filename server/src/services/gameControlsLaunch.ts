@@ -76,6 +76,12 @@ export function gameControlsLaunch(server: ServerRecord, id: string, original: s
     removeFlag(args, '-servername'); removeFlag(args, '-players');
   } else if (id === 'satisfactory') {
     removeFlag(args, '-Port'); removeFlag(args, '-port'); args.push(`-Port=${server.server_port}`);
+  } else if (id === 'sbox') {
+    flag(args, '+game', [v.game, v.map], 2);
+    flag(args, '+hostname', [v.hostname]);
+    flag(args, '+port', [String(server.server_port)]);
+    removeFlag(args, '+net_game_server_token');
+    if (v.net_game_server_token) args.push('+net_game_server_token', v.net_game_server_token);
   }
   return args;
 }

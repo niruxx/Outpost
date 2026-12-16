@@ -46,6 +46,7 @@ try {
     const nameField = profile.fields.find((f) => /server name|session name|public server name/i.test(f.label));
     if (nameField) values[nameField.key] = `Managed ${profile.id}`;
     if (profile.id === 'valheim') values.password = 'secret-pass';
+    if (profile.id === 'sbox') values.net_game_server_token = 'private-sbox-token';
     controls.saveGameControls(server, { revision: before.revision, values, port: server.server_port + 1000, ...(profile.map?.rotation ? { rotation: before.settings.rotation } : {}) });
     const updated = getServer(profile.id), after = controls.gameControlsView(updated, true);
     assert.equal(updated.server_port, server.server_port + 1000);
@@ -67,6 +68,17 @@ try {
     if (profile.id === 'valheim') { assert.ok(args.includes('secret-pass')); assert.ok(!updated.game_settings.includes('secret-pass')); }
     if (profile.id === 'terraria') { assert.ok(args.includes('-config')); assert.ok(!args.includes('-world'), 'old world launch flags cannot override the saved config'); }
     if (profile.id === 'project_zomboid') assert.ok(args.some((a) => a.includes('-cachedir=')), 'existing cache isolation stays in place');
+    if (profile.id === 'sbox') {
+      assert.equal(preset.appId, '1892930');
+      assert.deepEqual(preset.hosts, ['win32', 'linux']);
+      assert.deepEqual(preset.executable, { win32: 'sbox-server.exe', linux: 'sbox-server' });
+      const game = args.indexOf('+game');
+      assert.deepEqual(args.slice(game, game + 3), ['+game', 'facepunch.sandbox', 'facepunch.flatgrass']);
+      assert.ok(args.includes('+hostname') && args.includes('Managed sbox'));
+      assert.ok(args.includes('+port') && args.includes(String(updated.server_port)));
+      assert.ok(args.includes('+net_game_server_token') && args.includes('private-sbox-token'));
+      assert.ok(!updated.game_settings.includes('private-sbox-token'), 'the Steam game-server token is stored separately from public settings');
+    }
     controls.prepareGameControls(updated, profile.id);
     if (profile.fields.some((f) => f.type === 'password')) assert.ok(Object.values(after.settings.values).every((v) => v !== 'private'));
     assert.ok(original.length);

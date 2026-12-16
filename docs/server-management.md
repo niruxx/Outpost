@@ -184,6 +184,22 @@ slot filename. Keep the original and close the game before replacing the save.
 See the [Core Keeper save format reference](https://corekeeper.atma.gg/en/Save_data)
 for locations and Steam Cloud behavior.
 
+## s&box dedicated servers
+
+Choose **s&box** under Steam dedicated servers. Outpost installs the dedicated-server app
+`1892930` and runs its native `sbox-server` binary on Linux or `sbox-server.exe` on
+Windows. Game package, map package, server name and an optional Steam game-server login
+token are available under **Game settings**. The default packages are
+`facepunch.sandbox` and `facepunch.flatgrass`.
+
+Steamworks needs Steam client binaries. Linux instances running in Outpost’s sandbox get
+the SteamCMD client library linked automatically. On Windows, install the Steam desktop
+client for the Outpost service account or configure that account’s SteamCMD client DLL
+registry values as described in [Facepunch’s dedicated-server guide](https://github.com/Facepunch/sbox-docs/blob/master/docs/networking/dedicated-servers/index.md).
+The server uses Steam relay by default; players connect with the lobby ID reported by
+the server’s `status` command. A game-server login token is optional and gives the server
+a persistent Steam ID across restarts.
+
 ## Choosing a backup
 
 In **Configuration → Backups & data**, choose **Environment export** to stream a ZIP
