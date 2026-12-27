@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, getToken } from '../api/client.js';
-import { Button, Input } from './ui.js';
+import { Button, Input, Select } from './ui.js';
 import { batchOperations, setOperation, updateOperation, forgetOperation, operationId } from '../lib/operationQueue.js';
 
 type Transfer = { id: string; path: string; size: number; offset: number; state: string; result?: string; fingerprint: string };
@@ -125,8 +125,8 @@ export function FileUploadQueue({ serverId, basePath, onChanged }: { serverId: s
       <input ref={input} type="file" multiple hidden data-upload-instance={serverId} onChange={e => { enqueue(Array.from(e.target.files ?? []).map(file => ({ file, relative: file.name }))); e.target.value = ''; }} />
       <input ref={folder} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={e => { enqueue(Array.from(e.target.files ?? []).map(file => ({ file, relative: file.webkitRelativePath || file.name }))); e.target.value = ''; }} />
       <Button onClick={() => input.current?.click()}>Upload files</Button><Button onClick={() => folder.current?.click()}>Upload folder</Button>
-      <label className="text-xs">Collision <select value={collision} onChange={e => setCollision(e.target.value)}><option value="skip">Skip existing</option><option value="rename">Rename incoming</option><option value="replace">Replace (recycle existing)</option></select></label>
-      <label className="text-xs">Concurrent <select value={concurrency} onChange={e => setConcurrency(+e.target.value)}>{[1, 2, 3, 4].map(n => <option key={n}>{n}</option>)}</select></label>
+      <label className="text-xs">Collision <Select className="mt-1" value={collision} onChange={e => setCollision(e.target.value)}><option value="skip">Skip existing</option><option value="rename">Rename incoming</option><option value="replace">Replace (recycle existing)</option></Select></label>
+      <label className="text-xs">Concurrent <Select className="mt-1" value={concurrency} onChange={e => setConcurrency(+e.target.value)}>{[1, 2, 3, 4].map(n => <option key={n}>{n}</option>)}</Select></label>
       <label className="text-xs">Bandwidth target KiB/s (0 unlimited)<Input type="number" min={0} max={1000000} value={rate} onChange={e => setRate(Math.max(0, +e.target.value))} /></label>
     </div>
     <p className="text-xs text-ink-400">Drop files or folders here. Transfers expire after 48 hours. Reselect the same files after reopening to resume. Bandwidth is paced in 1 MiB chunks; bursts are possible. Empty folders are not uploaded.</p>

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
- * Theme tokens — the default "outpost" theme, a dark Material Design 3 scheme generated from Outpost's green seed.
+ * Theme tokens — base values every theme starts from (the default theme is Signal, further down).
  * Every color Tailwind class in the app (surface-*, ink-*, accent-*, …) resolves through these
  * CSS variables. Values are "R G B" triplets (no commas) so Tailwind's rgb(var(--x) / alpha)
  * trick works.
@@ -1243,7 +1243,7 @@ body {
 }
 
 /* ==========================================================================
- * Reduce effects (<html data-effects="reduced">, Configuration → Appearance or the OS's reduced-motion
+ * Reduce effects (<html data-effects="reduced">, Settings → Appearance or the OS's reduced-motion
  * setting): no looping or decorative animation, no glass blur, no transitions — the panel then only
  * repaints when something actually changes. Loading spinners keep turning.
  * ========================================================================== */
@@ -1268,9 +1268,9 @@ body {
 }
 /*
  * Outpost palettes (lib/theme.ts sets <html data-palette>), in the style of a productivity suite:
- * neutral grey surfaces, a blue primary, light-blue selection and a white content sheet.
- *   dark    "Nightfall" — near-black shell, charcoal sheet
- *   light   "Daylight"  — pale blue-grey shell, white sheet
+ * neutral surfaces with one accent, purple unless the user picks another (applyAccent()).
+ *   dark    "Nightfall" — the default theme: black shell, near-black sheet
+ *   light   "Daylight"  — pale grey shell, white sheet, purple accent
  *   classic the original forest-green Outpost look
  * Status colors (success/red/yellow) stay separate from the accent on purpose.
  *
@@ -1279,15 +1279,15 @@ body {
 :root[data-theme='outpost'] {
   color-scheme: dark;
   --font-sans: 'Roboto';
-  --surface-sheet: 30 31 32;
-  --surface-1000: 14 14 15;
-  --surface-950: 19 19 20;
-  --surface-900: 30 31 32;
-  --surface-850: 40 42 45;
-  --surface-800: 51 53 55;
-  --surface-700: 60 64 67;
-  --surface-600: 68 71 70;
-  --surface-500: 142 145 143;
+  --surface-sheet: 10 10 12;
+  --surface-1000: 0 0 0;
+  --surface-950: 0 0 0;
+  --surface-900: 16 16 19;
+  --surface-850: 22 22 26;
+  --surface-800: 32 32 38;
+  --surface-700: 44 44 52;
+  --surface-600: 62 62 72;
+  --surface-500: 135 135 148;
 
   --ink-50: 242 242 242;
   --ink-100: 227 227 227;
@@ -1297,15 +1297,15 @@ body {
   --ink-500: 142 145 143;
   --ink-600: 111 114 112;
 
-  --accent-400: 168 199 250;
-  --accent-500: 124 172 248;
-  --accent-600: 76 141 246;
-  --accent-on: 6 46 111;
-  --accent-container: 8 66 160;
-  --accent-on-container: 211 227 253;
+  --accent-400: 189 157 240;
+  --accent-500: 166 138 211;
+  --accent-600: 123 102 156;
+  --accent-on: 26 22 34;
+  --accent-container: 79 68 99;
+  --accent-on-container: 219 201 247;
 
-  --secondary-container: 0 74 119;
-  --secondary-on-container: 194 231 255;
+  --secondary-container: 55 49 69;
+  --secondary-on-container: 229 216 249;
 
   --tertiary-400: 109 213 140;
   --tertiary-container: 15 82 35;
@@ -1331,15 +1331,15 @@ body {
 
   --grid-line: rgba(255, 255, 255, 0.035);
 
-  --chart-cpu: rgb(138 180 248);
-  --chart-memory: rgb(120 217 236);
-  --chart-disk: rgb(253 214 99);
-  --chart-net-in: rgb(168 199 250);
-  --chart-net-out: rgb(252 173 112);
-  --chart-disk-read: rgb(215 174 251);
-  --chart-disk-write: rgb(255 139 203);
-  --chart-neutral: rgb(189 193 198);
-  --chart-players: rgb(129 201 149);
+  --chart-cpu: #a884e0;
+  --chart-memory: #3fae7c;
+  --chart-disk: #c98a2e;
+  --chart-net-in: #5b9fe0;
+  --chart-net-out: #c98a2e;
+  --chart-disk-read: #a884e0;
+  --chart-disk-write: #c98a2e;
+  --chart-neutral: rgb(160 160 172);
+  --chart-players: #3fae7c;
 }
 
 :root[data-theme='outpost'][data-palette='light'] {
@@ -1362,15 +1362,15 @@ body {
   --ink-500: 116 119 117;
   --ink-600: 154 160 166;
 
-  --accent-400: 11 87 208;
-  --accent-500: 26 115 232;
-  --accent-600: 8 66 160;
+  --accent-400: 116 66 184;
+  --accent-500: 133 89 193;
+  --accent-600: 93 53 147;
   --accent-on: 255 255 255;
-  --accent-container: 211 227 253;
-  --accent-on-container: 4 30 73;
+  --accent-container: 230 221 242;
+  --accent-on-container: 64 36 101;
 
-  --secondary-container: 194 231 255;
-  --secondary-on-container: 0 29 53;
+  --secondary-container: 237 230 246;
+  --secondary-on-container: 70 40 110;
 
   --tertiary-400: 20 108 46;
   --tertiary-container: 196 238 208;
@@ -1396,15 +1396,15 @@ body {
 
   --grid-line: rgba(0, 0, 0, 0.05);
 
-  --chart-cpu: rgb(26 115 232);
-  --chart-memory: rgb(18 181 203);
-  --chart-disk: rgb(249 171 0);
-  --chart-net-in: rgb(66 133 244);
-  --chart-net-out: rgb(250 123 23);
-  --chart-disk-read: rgb(161 66 244);
-  --chart-disk-write: rgb(229 37 146);
-  --chart-neutral: rgb(154 160 166);
-  --chart-players: rgb(30 142 62);
+  --chart-cpu: #7d55c7;
+  --chart-memory: #0f8a5f;
+  --chart-disk: #b87514;
+  --chart-net-in: #2f74c9;
+  --chart-net-out: #b87514;
+  --chart-disk-read: #7d55c7;
+  --chart-disk-write: #b87514;
+  --chart-neutral: #64748b;
+  --chart-players: #0f8a5f;
 }
 
 /* The original green Outpost: :root's MD3 tokens plus these tweaks. */
@@ -1454,6 +1454,260 @@ body {
   --chart-neutral: rgb(214 199 160);
   --chart-players: rgb(143 208 168);
 }
+
+
+/* ==========================================================================
+ * Signal (lib/theme.ts). Slate surfaces separated by tone and
+ * hairlines, one accent for selection and primary actions, separate status colors.
+ *
+ *   950 page · 900 sidebar and wells inside panels · 850 panels · 800 raised controls
+ *   700 dividers · 600 control borders · 500 strong borders
+ *
+ * The accent tokens below are the teal default; applyAccent() overrides them for other choices.
+ * Chart colors were checked for lightness, contrast and color-vision separation on both panels.
+ * ========================================================================== */
+:root[data-theme='signal'] {
+  color-scheme: dark;
+  --font-sans: 'Instrument Sans', 'Inter';
+
+  --surface-1000: 12 17 21;
+  --surface-950: 17 23 28;
+  --surface-900: 24 34 41;
+  --surface-850: 28 41 49;
+  --surface-800: 36 51 60;
+  --surface-700: 45 61 71;
+  --surface-600: 62 80 91;
+  --surface-500: 91 113 126;
+
+  --ink-50: 246 249 250;
+  --ink-100: 237 242 244;
+  --ink-200: 214 223 228;
+  --ink-300: 180 195 204;
+  --ink-400: 150 170 182;
+  --ink-500: 134 154 167;
+  --ink-600: 100 121 133;
+
+  --accent-400: 141 216 209;
+  --accent-500: 124 190 184;
+  --accent-600: 92 140 136;
+  --accent-on: 20 30 29;
+  --accent-container: 66 101 103;
+  --accent-on-container: 192 234 230;
+  --secondary-container: 51 76 81;
+  --secondary-on-container: 209 239 237;
+
+  --tertiary-400: 143 190 228;
+  --tertiary-container: 33 55 71;
+  --tertiary-on-container: 196 223 244;
+
+  --error-400: 238 153 153;
+  --error-container: 74 38 44;
+  --error-on-container: 250 205 205;
+
+  --success-400: 114 201 157;
+  --success-500: 92 178 135;
+  --red-300: 250 205 205;
+  --red-400: 236 146 147;
+  --red-500: 229 129 130;
+  --yellow-400: 227 180 109;
+  --yellow-500: 214 160 78;
+  --sky-400: 143 190 228;
+  --sky-500: 110 165 212;
+
+  --inverse: 237 242 244;
+  --inverse-on: 24 34 41;
+  --inverse-muted: 91 113 126;
+  --grid-line: rgba(255, 255, 255, 0.03);
+
+  --chart-cpu: #3fae7c;
+  --chart-memory: #5b9fe0;
+  --chart-disk: #c98a2e;
+  --chart-net-in: #5b9fe0;
+  --chart-net-out: #c98a2e;
+  --chart-disk-read: #a884e0;
+  --chart-disk-write: #c98a2e;
+  --chart-neutral: rgb(150 170 182);
+  --chart-players: #3fae7c;
+
+  --radius-sm: 4px;
+  --radius: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --radius-4xl: 12px;
+  /* Controls written as pills become 8px rectangles; true circles use rounded-[50%]. */
+  --radius-full: 8px;
+}
+
+:root[data-theme='signal'][data-palette='light'] {
+  color-scheme: light;
+  --surface-1000: 255 255 255;
+  --surface-950: 242 246 247;
+  --surface-900: 247 250 250;
+  --surface-850: 255 255 255;
+  --surface-800: 234 240 242;
+  --surface-700: 217 226 230;
+  --surface-600: 190 203 209;
+  --surface-500: 125 143 153;
+
+  --ink-50: 15 24 30;
+  --ink-100: 24 36 43;
+  --ink-200: 42 57 65;
+  --ink-300: 62 79 88;
+  --ink-400: 82 100 110;
+  --ink-500: 95 112 122;
+  --ink-600: 138 153 162;
+
+  --accent-400: 20 112 106;
+  --accent-500: 48 129 124;
+  --accent-600: 16 90 85;
+  --accent-on: 255 255 255;
+  --accent-container: 213 229 228;
+  --accent-on-container: 11 62 58;
+  --secondary-container: 224 236 236;
+  --secondary-on-container: 12 67 64;
+
+  --tertiary-400: 31 98 160;
+  --tertiary-container: 226 238 248;
+  --tertiary-on-container: 18 62 102;
+
+  --error-400: 176 42 48;
+  --error-container: 252 230 230;
+  --error-on-container: 122 24 30;
+
+  --success-400: 24 115 76;
+  --success-500: 32 135 90;
+  --red-300: 122 24 30;
+  --red-400: 176 42 48;
+  --red-500: 200 60 64;
+  --yellow-400: 138 84 10;
+  --yellow-500: 190 125 30;
+  --sky-400: 31 98 160;
+  --sky-500: 60 125 185;
+
+  --inverse: 24 36 43;
+  --inverse-on: 242 246 247;
+  --inverse-muted: 160 175 184;
+  --grid-line: rgba(0, 0, 0, 0.05);
+
+  --chart-cpu: #0f8a5f;
+  --chart-memory: #2f74c9;
+  --chart-disk: #b87514;
+  --chart-net-in: #2f74c9;
+  --chart-net-out: #b87514;
+  --chart-disk-read: #7d55c7;
+  --chart-disk-write: #b87514;
+  --chart-neutral: rgb(95 112 122);
+  --chart-players: #0f8a5f;
+}
+
+[data-theme='outpost']:not([data-palette='classic']) .ui-terminal { --surface-1000: 4 4 6; }
+[data-theme='signal'] .ui-terminal {
+  --surface-1000: 12 17 21;
+  --surface-900: 24 34 41;
+  --surface-850: 28 41 49;
+  --surface-700: 45 61 71;
+  --surface-600: 62 80 91;
+  --surface-500: 91 113 126;
+  --ink-100: 237 242 244;
+  --ink-300: 180 195 204;
+  --ink-400: 150 170 182;
+  --ink-500: 134 154 167;
+  --red-400: 236 146 147;
+  --yellow-400: 227 180 109;
+  --sky-400: 143 190 228;
+}
+[data-theme='signal'] .ui-sidebar { background: rgb(var(--surface-900)); border-right: 1px solid rgb(var(--surface-700)); }
+[data-theme='signal'][data-palette='light'] .ui-sidebar { background: #fff; }
+[data-theme='signal'] .ui-topbar { background: rgb(var(--surface-950)); border-bottom: 1px solid rgb(var(--surface-700)); }
+[data-theme='signal'] .ui-bottom-nav { background: rgb(var(--surface-900)); border-top: 1px solid rgb(var(--surface-700)); }
+[data-theme='signal'] .ui-page-title { font-weight: 650; letter-spacing: -0.01em; }
+[data-theme='signal'] .ui-card-title,
+[data-theme='signal'] .ui-modal-title { font-weight: 600; }
+[data-theme='signal'] .ui-nav-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+/* Active destination: a quiet tint with a leading accent bar. */
+[data-theme='signal'] .ui-nav-item > .bg-secondary-container { border-left: 3px solid rgb(var(--accent-400)); border-radius: 4px 8px 8px 4px; }
+[data-theme='signal'] .ui-card { box-shadow: 0 0 0 1px rgb(var(--surface-700)); }
+[data-theme='signal'] .ui-card:is(.hover\:shadow-card):hover { transform: none; background: rgb(var(--surface-850)); box-shadow: 0 0 0 1px rgb(var(--surface-500)); }
+[data-theme='signal'] .ui-modal { box-shadow: 0 0 0 1px rgb(var(--surface-600)), 0 24px 60px -12px rgb(0 0 0 / 0.5); background: rgb(var(--surface-850)); }
+[data-theme='signal'] .ui-btn { font-weight: 600; letter-spacing: 0; }
+[data-theme='signal'] .ui-btn-default,
+[data-theme='signal'] .ui-btn-outlined { background: rgb(var(--surface-900)); border: 1px solid rgb(var(--surface-600)); color: rgb(var(--ink-100)); }
+[data-theme='signal'] .ui-btn-default:not(:disabled):hover,
+[data-theme='signal'] .ui-btn-outlined:not(:disabled):hover { border-color: rgb(var(--surface-500)); }
+[data-theme='signal'] .ui-btn-danger { background: rgb(var(--red-500) / 0.14); border: 1px solid rgb(var(--red-500) / 0.6); color: rgb(var(--red-400)); }
+[data-theme='signal'] .ui-input { background-color: rgb(var(--surface-900)); border-color: rgb(var(--surface-600)); }
+[data-theme='signal'] .ui-input:is(:hover) { border-color: rgb(var(--surface-500)); }
+[data-theme='signal'] .ui-input:focus { border-color: rgb(var(--accent-400)); }
+[data-theme='signal'] .ui-input::placeholder { color: rgb(var(--ink-500)); }
+[data-theme='signal'] input:is([type='checkbox'], [type='radio']),
+[data-theme='outpost']:not([data-palette='classic']) input:is([type='checkbox'], [type='radio']) { accent-color: rgb(var(--accent-400)); }
+input[type='file']::file-selector-button { margin-right: 0.75rem; border: 1px solid rgb(var(--surface-500)); border-radius: var(--radius-lg, 8px); background: rgb(var(--surface-700)); color: rgb(var(--ink-100)); padding: 0.35rem 0.75rem; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+[data-theme='signal'] .ui-badge { border-radius: 6px; }
+[data-theme='signal'] .wp-glow,
+[data-theme='signal'] .wp-p { display: none !important; }
+[data-theme='signal'] :where(button, a, input, select, textarea):focus-visible { outline-offset: 2px; }
+
+/* Chart colors for the light-surfaced retro themes; the default set is made for dark cards. Minecraft's
+ * mid-grey panels need darker steps still. */
+:root:is([data-theme='xp'], [data-theme='vista'], [data-theme='aero']) {
+  --chart-cpu: #0f8a5f; --chart-memory: #2f74c9; --chart-disk: #b87514; --chart-net-in: #2f74c9; --chart-net-out: #b87514;
+  --chart-disk-read: #7d55c7; --chart-disk-write: #b87514; --chart-players: #0f8a5f; --chart-neutral: #64748b;
+}
+:root[data-theme='minecraft'] {
+  --chart-cpu: #066b47; --chart-memory: #1f57a3; --chart-disk: #8a5208; --chart-net-in: #1f57a3; --chart-net-out: #8a5208;
+  --chart-disk-read: #6338ad; --chart-disk-write: #8a5208; --chart-players: #066b47; --chart-neutral: #4b5563;
+}
+
+/* ==========================================================================
+ * Layout shared by every theme
+ * ========================================================================== */
+html[data-density='compact'] { font-size: 14px; }
+html[data-density='spacious'] { font-size: 17.5px; }
+
+/* Page body: fills the workspace; only very wide monitors get side margins. */
+.ui-page { width: 100%; max-width: 200rem; margin-inline: auto; padding: 1rem 1rem 1.5rem; }
+@media (min-width: 640px) { .ui-page { padding: 1.5rem 1.5rem 2rem; } }
+
+/* Underlined tab row for contextual navigation; scrolls sideways when it doesn't fit. */
+.ui-tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 rgb(var(--surface-700)); }
+.ui-tabs::-webkit-scrollbar { display: none; }
+.ui-tab {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.875rem;
+  border-bottom: 2px solid transparent; white-space: nowrap; font-size: 0.9375rem; color: rgb(var(--ink-300));
+  transition: color 150ms ease;
+}
+.ui-tab:hover { color: rgb(var(--ink-50)); }
+.ui-tab:focus-visible { outline-offset: -3px; }
+.ui-tab[aria-current='page'], .ui-tab[data-active='true'] { border-bottom-color: rgb(var(--accent-400)); color: rgb(var(--accent-400)); font-weight: 600; }
+
+/* Bordered segmented control. */
+.ui-segmented { display: inline-flex; max-width: 100%; border: 1px solid rgb(var(--surface-600)); border-radius: var(--radius-lg, 8px); background: rgb(var(--surface-900)); }
+.ui-segmented > button { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.875rem; border-radius: calc(var(--radius-lg, 8px) - 1px); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; color: rgb(var(--ink-300)); }
+.ui-segmented > button:hover { color: rgb(var(--ink-50)); }
+.ui-segmented > button[aria-checked='true'] { background: rgb(var(--secondary-container)); color: rgb(var(--secondary-on-container)); box-shadow: 0 0 0 1px rgb(var(--accent-400)); }
+
+/* Phone navigation. It steps aside while the on-screen keyboard is taking the space. */
+.ui-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-height: 460px) and (orientation: portrait) { .ui-app:has(:is(input, textarea):focus) .ui-bottom-nav { display: none; } }
+
+/* Instance table: columns drop away as the table itself (not the window) narrows. */
+.ui-instance-list { container-type: inline-size; }
+@container (max-width: 1080px) { .ui-instance-list .ui-col-uptime { display: none; } }
+@container (max-width: 900px) { .ui-instance-list .ui-col-port { display: none; } }
+@container (max-width: 700px) { .ui-instance-list .ui-col-players { display: none; } }
+
+/* Settings section menu: the open section is marked only where its content is alongside. */
+@media (min-width: 1024px) {
+  .ui-section-item[aria-current='page'] { background: rgb(var(--secondary-container)); color: rgb(var(--secondary-on-container)); }
+  [data-theme='signal'] .ui-section-item[aria-current='page'] { box-shadow: inset 3px 0 0 rgb(var(--accent-400)); }
+}
+@media (max-width: 1023.98px) { [data-theme='signal'] .ui-section-nav { box-shadow: 0 0 0 1px rgb(var(--surface-700)); } }
+
+/* Fullscreen console. */
+[data-console-main]:fullscreen { height: 100dvh; padding: 0.75rem; background: rgb(var(--surface-950)); }
 
 /* ---------- Outpost shell: top bar, sidebar, and the page on a rounded sheet ---------- */
 [data-theme='outpost'] .ui-topbar,
@@ -1562,7 +1816,7 @@ select optgroup:disabled {
   color: GrayText;
 }
 @media (max-width: 767px) {
-  .ui-page-title { font-size: 24px; line-height: 32px; }
+  .ui-page-title { font-size: 1.5rem; line-height: 2rem; }
 }
 
 /* Shared progress indicators (components/ui.tsx ProgressBar, GlobalActivityBar). */

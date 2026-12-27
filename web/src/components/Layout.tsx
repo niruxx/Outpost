@@ -20,28 +20,36 @@ import { instanceMenu } from './instanceMenu.js';
 import { useToast } from './Toast.js';
 import { NotificationBell } from './NotificationBell.js';
 import { AdminModeButton } from './AdminModeButton.js';
-import { saveColorMode, storedColorMode, storedTheme, type ColorMode } from '../lib/theme.js';
+import { hasColorModes, saveColorMode, storedColorMode, storedTheme, type ColorMode } from '../lib/theme.js';
+import { setHostTarget, useHostTarget } from '../state/hostTarget.js';
 import { useDialogFocus } from '../lib/dialogFocus.js';
 
 /**
- * The app shell, laid out like a productivity suite:
+ * The app shell:
  *
- *   ┌───────────────────────────── top bar ─────────────────────────────┐
- *   │ ☰  Outpost        [ Search instances, pages and settings ]  🔔 ⋮⋮⋮ (A) │
- *   ├──────────┬────────────────────────────────────────────────────────┤
- *   │ + New    │                                                        │
- *   │ nav      │                 page (on a rounded sheet)              │
- *   └──────────┴────────────────────────────────────────────────────────┘
+ *   ┌──────────┬─────────────────────────────────────────────────────┐
+ *   │ Outpost  │ ▤ [ Search… ]                       🔒 + 🔔 ⋮⋮⋮ (A) │
+ *   │ [ host ] ├─────────────────────────────────────────────────────┤
+ *   │ nav      │                                                     │
+ *   │          │                        page                         │
+ *   └──────────┴─────────────────────────────────────────────────────┘
  *
- * The menu button folds the sidebar to an icon rail on desktop and opens it as a drawer on phones.
- * Pages can replace the sidebar's navigation with their own (`sidebar`) — the instance view does,
- * swapping in Status/Console/Backups/….
+ * On desktop the sidebar folds to an icon rail. On phones the main destinations sit in a bottom bar,
+ * whose "More" button opens the full menu as a drawer.
  */
 
 /** Everything rendered inside a collapsed (icon-only) sidebar reads this to draw its compact form. */
 const RailContext = createContext(false);
-export const useRail = () => useContext(RailContext);
+const useRail = () => useContext(RailContext);
 const RAIL_KEY = 'outpost_sidebar_rail';
+const RAIL_EVENT = 'outpost:sidebar-rail';
+
+/** Sidebar behavior on large screens: expanded, or folded to icons (Settings → Appearance and the header button). */
+export const storedRail = () => readFlag(RAIL_KEY);
+export function saveRail(on: boolean) {
+  writeFlag(RAIL_KEY, on);
+  window.dispatchEvent(new Event(RAIL_EVENT));
+}
 
 function readFlag(key: string): boolean {
   try {
@@ -63,20 +71,17 @@ function writeFlag(key: string, on: boolean) {
 // Destinations: one list feeds the sidebar and the apps launcher
 // ---------------------------------------------------------------------------
 
-type Group = 'workspace' | 'manage' | 'system';
-type Tone = 'blue' | 'green' | 'yellow' | 'red' | 'teal' | 'violet';
+type Group = 'workspace' | 'infrastructure' | 'administration';
 
 interface Destination {
   to: string;
   label: string;
   icon: IconName;
   group: Group;
-  /** Launcher tile colour. */
-  tone: Tone;
   end?: boolean;
 }
 
-const GROUP_LABEL: Record<Group, string | null> = { workspace: null, manage: 'Manage', system: 'System' };
+const GROUP_LABEL: Record<Group, string> = { workspace: 'Workspace', infrastructure: 'Infrastructure', administration: 'Administration' };
 
 /** The pages this account can open, in sidebar order. */
 function useDestinations(): Destination[] {
@@ -84,39 +89,32 @@ function useDestinations(): Destination[] {
   const admin = user?.role === 'admin';
   const storage = admin || !!user?.storagePermissions?.length;
   const list: (Destination | false)[] = [
-    { to: '/', end: true, label: 'Instances', icon: 'instances', group: 'workspace', tone: 'blue' },
-    { to: '/dashboard', label: 'Dashboard', icon: 'grid', group: 'workspace', tone: 'teal' },
-    { to: '/extensions', label: 'Extensions', icon: 'plugin', group: 'workspace', tone: 'green' },
-    { to: '/compatibility', label: 'Compatibility', icon: 'checklist', group: 'workspace', tone: 'green' },
-    { to: '/jobs', label: 'Job center', icon: 'clock', group: 'workspace', tone: 'yellow' },
-    { to: '/files', label: 'File Management', icon: 'folder', group: 'workspace', tone: 'yellow' },
-    admin && { to: '/users', label: 'Users', icon: 'users', group: 'manage', tone: 'blue' },
-    admin && { to: '/activity', label: 'Activity', icon: 'eye', group: 'manage', tone: 'green' },
-    admin && { to: '/audit', label: 'Audit Log', icon: 'checklist', group: 'manage', tone: 'yellow' },
-    storage && { to: '/storage', label: 'Storage', icon: 'storage', group: 'system', tone: 'teal' },
-    admin && { to: '/host', label: 'Host', icon: 'monitor', group: 'system', tone: 'green' },
-    admin && { to: '/host-files', label: 'Host Files', icon: 'folder', group: 'system', tone: 'yellow' },
-    admin && { to: '/host-console', label: 'Host Console', icon: 'console', group: 'system', tone: 'violet' },
-    { to: '/configuration', label: 'Configuration', icon: 'configuration', group: 'system', tone: 'blue' },
+    { to: '/', end: true, label: 'Overview', icon: 'home', group: 'workspace' },
+    { to: '/instances', label: 'Instances', icon: 'layers', group: 'workspace' },
+    { to: '/dashboard', label: 'Dashboard', icon: 'grid', group: 'workspace' },
+    { to: '/files', label: 'File Management', icon: 'folder', group: 'workspace' },
+    { to: '/compatibility', label: 'Compatibility', icon: 'checklist', group: 'workspace' },
+    { to: '/extensions', label: 'Extensions', icon: 'plugin', group: 'workspace' },
+    admin && { to: '/host', label: 'Host', icon: 'cpu', group: 'infrastructure' },
+    storage && { to: '/storage', label: 'Storage', icon: 'disk', group: 'infrastructure' },
+    admin && { to: '/host-files', label: 'Host Files', icon: 'storage', group: 'infrastructure' },
+    admin && { to: '/host-console', label: 'Host Console', icon: 'terminal', group: 'infrastructure' },
+    { to: '/configuration/operations', label: 'Operations', icon: 'node', group: 'administration' },
+    { to: '/jobs', label: 'Job center', icon: 'clock', group: 'administration' },
+    admin && { to: '/users', label: 'Users', icon: 'users', group: 'administration' },
+    admin && { to: '/activity', label: 'Activity', icon: 'status', group: 'administration' },
+    { to: '/configuration', end: true, label: 'Settings', icon: 'settings', group: 'administration' },
+    admin && { to: '/audit', label: 'Audit Log', icon: 'file', group: 'administration' },
   ];
   return list.filter((d): d is Destination => !!d);
 }
-
-const TONE: Record<Tone, string> = {
-  blue: 'bg-accent-container text-accent-on-container',
-  green: 'bg-success-500/15 text-success-400',
-  yellow: 'bg-yellow-500/15 text-yellow-400',
-  red: 'bg-red-500/15 text-red-400',
-  teal: 'bg-tertiary-container text-tertiary-on-container',
-  violet: 'bg-secondary-container text-secondary-on-container',
-};
 
 // ---------------------------------------------------------------------------
 // Navigation items
 // ---------------------------------------------------------------------------
 
 /** One sidebar entry: a full-width pill, filled when it's the current page. */
-export function NavItem({
+function NavItem({
   to,
   icon,
   label,
@@ -134,8 +132,8 @@ export function NavItem({
     <NavLink to={to} end={end} onClick={onClick} className="group block" title={rail ? t(label) : undefined} aria-label={rail ? t(label) : undefined}>
       {({ isActive }) => (
         <span
-          className={`ui-nav-item state-layer relative flex h-10 items-center gap-4 rounded-full text-sm transition-colors duration-150 ${
-            rail ? 'mx-auto w-14 justify-center px-0' : 'px-4'
+          className={`ui-nav-item state-layer relative flex h-9 items-center gap-3 rounded-full text-sm transition-colors duration-150 ${
+            rail ? 'mx-auto w-11 justify-center px-0' : 'px-3'
           } ${isActive ? 'font-semibold text-secondary-on-container' : 'font-medium text-ink-300'}`}
         >
           {isActive && (
@@ -154,10 +152,10 @@ export function NavItem({
   );
 }
 
-export function NavSectionLabel({ children }: { children: ReactNode }) {
+function NavSectionLabel({ children }: { children: ReactNode }) {
   // In the rail a group label becomes a short divider.
   if (useRail()) return <div className="mx-auto my-2 h-px w-8 bg-surface-700" role="separator" />;
-  return <p className="ui-nav-label px-4 pb-1 pt-4 text-xs font-medium text-ink-400">{tc(children)}</p>;
+  return <p className="ui-nav-label px-3 pb-1.5 pt-4 text-xs font-medium text-ink-400">{tc(children)}</p>;
 }
 
 /** The instances this user can open (all of them for admins), polled so status dots stay current. */
@@ -188,7 +186,7 @@ function InstanceNavItem({ server, onClick }: { server: ServerRecord; onClick?: 
   if (useRail()) {
     return (
       <NavLink {...contextMenu} to={`/instances/${server.id}`} onClick={onClick} className="block" title={server.name} aria-label={server.name}>
-        <span className="ui-nav-item state-layer relative mx-auto flex h-10 w-14 items-center justify-center rounded-full">
+        <span className="ui-nav-item state-layer relative mx-auto flex h-9 w-11 items-center justify-center rounded-full">
           <span className="relative">
             <GameTile kind={gameKindOf(server)} className="h-7 w-7 !rounded-lg" />
             <span className="absolute -bottom-0.5 -right-0.5"><StatusDot status={server.status} suspended={!!server.suspended} /></span>
@@ -201,7 +199,7 @@ function InstanceNavItem({ server, onClick }: { server: ServerRecord; onClick?: 
     <NavLink {...contextMenu} to={`/instances/${server.id}`} onClick={onClick} className="group block" title={server.name}>
       {({ isActive }) => (
         <span
-          className={`ui-nav-item state-layer relative flex h-9 items-center gap-3 rounded-full px-4 text-sm ${
+          className={`ui-nav-item state-layer relative flex h-9 items-center gap-3 rounded-full px-3 text-sm ${
             isActive ? 'bg-secondary-container font-semibold text-secondary-on-container' : 'text-ink-300'
           }`}
         >
@@ -227,7 +225,7 @@ function CollapsibleSectionLabel({ open, onToggle, count, children }: { open: bo
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="ui-nav-label group flex w-full items-center gap-1 rounded-full px-4 pb-1 pt-4 text-left text-xs font-medium text-ink-400 hover:text-ink-200"
+      className="ui-nav-label group flex w-full items-center gap-1 rounded-full px-3 pb-1.5 pt-4 text-left text-xs font-medium text-ink-400 hover:text-ink-200"
     >
       <span className="flex-1">{tc(children)}</span>
       <span className="tabular-nums opacity-70">{count}</span>
@@ -265,7 +263,7 @@ function SidebarInstances({ servers, onNavigate }: { servers: ServerRecord[]; on
       {rest.length > 0 && (
         <>
           <CollapsibleSectionLabel open={!collapsed} onToggle={toggleCollapsed} count={rest.length}>
-            {pinnedServers.length ? 'Other instances' : 'Instances'}
+            {pinnedServers.length ? 'Other instances' : 'Your servers'}
           </CollapsibleSectionLabel>
           {(!collapsed || rail) && (
             <>
@@ -278,7 +276,7 @@ function SidebarInstances({ servers, onNavigate }: { servers: ServerRecord[]; on
                     setShowAll(!showAll);
                   }}
                   title={rail ? (showAll ? t('Show fewer') : `${t('Show')} ${rest.length - SIDEBAR_LIMIT} ${t('more')}`) : undefined}
-                  className={`state-layer flex h-9 w-full items-center gap-3 rounded-full text-xs font-medium text-accent-400 ${rail ? 'justify-center' : 'px-4'}`}
+                  className={`state-layer flex h-9 w-full items-center gap-3 rounded-full text-xs font-medium text-accent-400 ${rail ? 'justify-center' : 'px-3'}`}
                 >
                   <Icon name={showAll ? 'chevronUp' : 'chevronDown'} className="h-4 w-4" />
                   {!rail && (showAll ? t('Show fewer') : `${t('Show')} ${rest.length - SIDEBAR_LIMIT} ${t('more')}`)}
@@ -292,35 +290,85 @@ function SidebarInstances({ servers, onNavigate }: { servers: ServerRecord[]; on
   );
 }
 
-/** The big "New" button at the top of the sidebar — creating an instance is the main action. */
-function NewButton({ onNavigate }: { onNavigate?: () => void }) {
+interface NodeSummary {
+  id: string;
+  name: string;
+  url: string;
+}
+
+/**
+ * Which host you're on. Workspace pages always show this panel's own host; the Host pages can also act on a
+ * linked one, so there — and only there — the picker names the linked host instead.
+ */
+function HostPicker({ system }: { system: SystemInfo | null }) {
   const rail = useRail();
+  const { user } = useAuth();
+  const target = useHostTarget();
   const navigate = useNavigate();
-  const { creation } = useAuth();
-  if (!creation?.canCreate) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        onNavigate?.();
-        navigate('/?new=1');
-      }}
-      title={rail ? t('New instance') : undefined}
-      aria-label={t('New instance')}
-      className={`ui-new-btn ui-sidebar-panel state-layer mb-3 flex h-14 items-center gap-3 rounded-2xl bg-surface-850 text-sm font-medium text-ink-100 shadow-flat transition-shadow hover:shadow-card ${
-        rail ? 'mx-auto w-14 justify-center' : 'ml-1 w-fit pl-4 pr-6'
-      }`}
-    >
-      <Icon name="plus" className="ui-new-icon h-6 w-6 text-accent-400" />
-      {!rail && t('New instance')}
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const [nodes, setNodes] = useState<NodeSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const admin = user?.role === 'admin';
+  const onHostPages = pathname === '/host' || pathname.startsWith('/host/');
+  const remote = onHostPages && !!target.nodeId;
+  const name = (remote ? target.name : system?.hostname) ?? '…';
+  useEffect(() => {
+    if (!open) return;
+    setFailed(false);
+    api.get<{ nodes: NodeSummary[] }>('/nodes').then((r) => setNodes(r.nodes)).catch(() => { setNodes([]); setFailed(true); });
+  }, [open]);
+
+  function choose(node: NodeSummary | null) {
+    setHostTarget(node ? { nodeId: node.id, name: node.name } : { nodeId: null, name: null });
+    setOpen(false);
+    navigate(onHostPages ? pathname : '/host');
+  }
+
+  const box = `ui-sidebar-panel ui-host-picker flex items-center gap-2.5 rounded-lg border border-surface-600 bg-surface-850 text-left text-sm font-medium text-ink-100 ${rail ? 'mx-auto h-10 w-11 justify-center' : 'h-10 w-full px-3'}`;
+  const inner = (
+    <>
+      <Icon name="storage" className="h-4 w-4 text-ink-300" />
+      {!rail && <span className="min-w-0 flex-1 truncate">{name}</span>}
+    </>
+  );
+  const label = `${t(remote ? 'Linked host' : 'This host')}: ${name}`;
+  if (!admin) return <div className={box} title={label}>{inner}</div>;
+  const row = (selected: boolean, title: string, detail: string, pick: () => void, key: string) => (
+    <button key={key} type="button" onClick={pick} aria-current={selected ? 'true' : undefined} className={`state-layer flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${selected ? 'bg-secondary-container text-secondary-on-container' : 'text-ink-200'}`}>
+      <Icon name="storage" className="h-4 w-4" />
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span><span className="block truncate text-xs opacity-75">{detail}</span></span>
+      {selected && <Icon name="check" className="h-4 w-4" />}
     </button>
+  );
+  return (
+    <>
+      <button ref={button} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={label} title={label} className={`state-layer ${box}`}>
+        {inner}
+        {!rail && <Icon name="chevronDown" className="h-4 w-4 text-ink-400" />}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <Popover anchor={button.current} onClose={() => setOpen(false)} label="Hosts" width={280}>
+            <p className="px-3 pb-1.5 pt-1 text-xs text-ink-400">{t('Administer a host')}</p>
+            {row(!target.nodeId, system?.hostname ?? t('This host'), t('This panel'), () => choose(null), 'local')}
+            {nodes?.map((n) => row(target.nodeId === n.id, n.name, n.url, () => choose(n), n.id))}
+            {failed && <p className="px-3 py-2 text-xs text-red-400">{t('Linked hosts could not be loaded.')}</p>}
+            <Link to="/configuration?section=integrations" onClick={() => setOpen(false)} className="state-layer mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-accent-400">
+              <Icon name="plus" className="h-4 w-4" />{t('Link another host')}
+            </Link>
+          </Popover>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
 function MainNav({ onNavigate }: { onNavigate?: () => void }) {
   const destinations = useDestinations();
   const servers = useSidebarInstances();
-  const groups: Group[] = ['workspace', 'manage', 'system'];
+  const groups: Group[] = ['workspace', 'infrastructure', 'administration'];
   return (
     // Each menu gets its own layout group: two menus on screen sharing one layoutId made framer-motion
     // treat their highlights as one element and re-animate it on every render.
@@ -331,7 +379,7 @@ function MainNav({ onNavigate }: { onNavigate?: () => void }) {
           if (!items.length) return null;
           return (
             <div key={group} className="space-y-0.5">
-              {GROUP_LABEL[group] && <NavSectionLabel>{GROUP_LABEL[group]}</NavSectionLabel>}
+              <NavSectionLabel>{GROUP_LABEL[group]}</NavSectionLabel>
               {items.map((d) => <NavItem key={d.to} to={d.to} end={d.end} icon={d.icon} label={d.label} onClick={onNavigate} />)}
             </div>
           );
@@ -429,7 +477,7 @@ function AppsLauncher() {
             <div className="ui-launcher grid grid-cols-3 gap-1 rounded-2xl bg-surface-850 p-2">
               {destinations.map((d) => (
                 <Link key={d.to} to={d.to} className="state-layer flex flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center">
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-full ${TONE[d.tone]}`}>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-container text-secondary-on-container">
                     <Icon name={d.icon} className="h-5 w-5" />
                   </span>
                   <span className="line-clamp-2 text-xs leading-tight text-ink-200">{t(d.label)}</span>
@@ -451,7 +499,7 @@ const MODES: { mode: ColorMode; label: string; icon: IconName }[] = [
 
 function Avatar({ name, className }: { name: string; className: string }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-accent-400 font-medium uppercase text-accent-on ${className}`} aria-hidden="true">
+    <span className={`flex shrink-0 items-center justify-center rounded-[50%] bg-accent-400 font-medium uppercase text-accent-on ${className}`} aria-hidden="true">
       {name.slice(0, 1)}
     </span>
   );
@@ -467,8 +515,8 @@ function AccountMenu({ system }: { system: SystemInfo | null }) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [location.pathname, location.search]);
   if (!user) return null;
-  // Light/dark only applies to the Outpost themes; the retro themes have a fixed look.
-  const modes = storedTheme() === 'outpost';
+  // Only Signal and Nightfall have light and dark palettes; the retro themes have a fixed look.
+  const modes = hasColorModes(storedTheme());
   return (
     <>
       <button
@@ -520,7 +568,7 @@ function AccountMenu({ system }: { system: SystemInfo | null }) {
             )}
             <div className="mt-2 overflow-hidden rounded-2xl bg-surface-850">
               <Link to="/configuration" className="state-layer flex items-center gap-3 px-5 py-3 text-sm text-ink-200">
-                <Icon name="configuration" className="h-5 w-5 text-ink-400" />
+                <Icon name="settings" className="h-5 w-5 text-ink-400" />
                 {t('Settings')}
               </Link>
               <button
@@ -554,32 +602,41 @@ function AccountMenu({ system }: { system: SystemInfo | null }) {
   );
 }
 
-/** The wide search field in the middle of the top bar; it opens the command palette. */
+/** The search field at the start of the header; it opens the command palette. */
 function SearchField() {
   return (
     <button
       type="button"
       onClick={openCommandPalette}
-      className="ui-search-trigger state-layer hidden h-12 min-w-0 max-w-[720px] flex-1 items-center gap-4 rounded-full bg-surface-800 px-5 text-left text-ink-400 md:flex"
+      className="ui-search-trigger state-layer hidden h-10 min-w-0 max-w-[40rem] flex-1 items-center gap-3 rounded-lg border border-surface-600 bg-surface-900 px-3 text-left text-ink-400 md:flex"
     >
-      <Icon name="search" className="h-5 w-5 shrink-0 text-ink-300" />
-      <span className="flex-1 truncate text-[15px]">{t('Search instances, pages and settings')}</span>
-      <kbd className="rounded-md border border-surface-600 px-1.5 py-0.5 font-sans text-[11px] text-ink-400">{PALETTE_SHORTCUT}</kbd>
+      <Icon name="search" className="h-4 w-4 shrink-0 text-ink-300" />
+      <span className="flex-1 truncate text-sm">{t('Search instances, pages and settings')}</span>
+      <kbd className="rounded border border-surface-600 px-1.5 py-0.5 font-sans text-[11px] text-ink-400">{PALETTE_SHORTCUT}</kbd>
     </button>
   );
 }
 
-function TopBar({ onMenu, onOtherAction, menuLabel, system }: { onMenu: () => void; onOtherAction: () => void; menuLabel: string; system: SystemInfo | null }) {
+function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <header onClickCapture={event => { const button = (event.target as Element).closest('button'); if (button?.getAttribute('aria-label') !== t(menuLabel)) onOtherAction(); }} className="ui-topbar relative z-[2] flex h-16 shrink-0 items-center gap-2 bg-surface-950 px-2 sm:px-3">
-      <TopBarButton label={menuLabel} onClick={onMenu}>
-        <Icon name="menu" className="h-5 w-5" />
-      </TopBarButton>
-      {/* Brand column lines up with the sidebar, so the search starts where the page does. */}
-      <Link to="/" aria-label="Outpost home" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-full pr-1 sm:pr-3 md:w-[13.5rem]">
-        <Logo className="h-8 w-8 shrink-0 rounded-lg" />
-        <span className="ui-brand hidden truncate text-[22px] leading-none text-ink-200 min-[360px]:inline">Outpost</span>
-      </Link>
+    <Link to="/" aria-label="Outpost home" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg">
+      <Logo className="h-8 w-8 shrink-0" />
+      {!compact && <span className="ui-brand hidden truncate text-xl font-semibold leading-none text-ink-50 min-[360px]:inline">Outpost</span>}
+    </Link>
+  );
+}
+
+function TopBar({ onRail, onAction, rail, system }: { onRail: () => void; onAction: () => void; rail: boolean; system: SystemInfo | null }) {
+  const navigate = useNavigate();
+  const { creation } = useAuth();
+  return (
+    <header onClickCapture={(event) => { if ((event.target as Element).closest('button')) onAction(); }} className="ui-topbar relative z-[2] flex h-14 shrink-0 items-center gap-2 bg-surface-950 px-3 sm:px-4">
+      <span className="hidden md:block">
+        <TopBarButton label={rail ? 'Expand menu' : 'Collapse menu'} onClick={onRail}>
+          <Icon name="sidebar" className="h-5 w-5" />
+        </TopBarButton>
+      </span>
+      <span className="md:hidden"><Brand /></span>
       <SearchField />
       <div className="ml-auto flex items-center gap-0.5">
         <AdminModeButton />
@@ -588,6 +645,13 @@ function TopBar({ onMenu, onOtherAction, menuLabel, system }: { onMenu: () => vo
             <Icon name="search" className="h-5 w-5" />
           </TopBarButton>
         </span>
+        {creation?.canCreate && (
+          <span className="hidden md:block">
+            <TopBarButton label="New instance" onClick={() => navigate('/?new=1')}>
+              <Icon name="plus" className="h-5 w-5" />
+            </TopBarButton>
+          </span>
+        )}
         <NotificationBell compact />
         <AppsLauncher />
         <AccountMenu system={system} />
@@ -596,19 +660,48 @@ function TopBar({ onMenu, onOtherAction, menuLabel, system }: { onMenu: () => vo
   );
 }
 
+/** Phone navigation: four main destinations, and "More" for the full menu. */
+function BottomNav({ open, onMore }: { open: boolean; onMore: () => void }) {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const admin = user?.role === 'admin';
+  const items: { to: string; label: string; icon: IconName; active: boolean }[] = [
+    { to: '/', label: 'Overview', icon: 'home', active: pathname === '/' },
+    { to: '/instances', label: 'Instances', icon: 'layers', active: pathname.startsWith('/instances') },
+    admin
+      ? { to: '/host', label: 'Host', icon: 'monitor', active: pathname === '/host' || pathname.startsWith('/host/') }
+      : { to: '/files', label: 'Files', icon: 'folder', active: pathname.startsWith('/files') },
+    admin
+      ? { to: '/activity', label: 'Activity', icon: 'status', active: pathname.startsWith('/activity') }
+      : { to: '/jobs', label: 'Jobs', icon: 'clock', active: pathname === '/jobs' },
+  ];
+  const moreActive = open || !items.some((i) => i.active);
+  const cell = (active: boolean) => `flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium ${active ? 'text-accent-400' : 'text-ink-300'}`;
+  return (
+    <nav aria-label={t('Primary')} className="ui-bottom-nav relative z-[2] flex shrink-0 bg-surface-900 md:hidden">
+      {items.map((i) => (
+        <Link key={i.to} to={i.to} aria-current={i.active ? 'page' : undefined} className={cell(i.active && !open)}>
+          <Icon name={i.icon} className="h-5 w-5" />
+          <span className="max-w-full truncate">{t(i.label)}</span>
+        </Link>
+      ))}
+      <button type="button" aria-label={t('More')} aria-expanded={open} onClick={onMore} className={cell(moreActive)}>
+        <Icon name={open ? 'close' : 'moreHorizontal'} className="h-5 w-5" />
+        <span>{t('More')}</span>
+      </button>
+    </nav>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Shell
 // ---------------------------------------------------------------------------
-
-// The sidebar remounts with every page; remember which menu was showing so its entrance
-// animation only plays when it actually changes (main menu ↔ an instance's menu).
-let lastNavKey: string | null = null;
 
 // Keep sidebar scroll positions across page-owned Layout remounts. Desktop and mobile have
 // different viewport sizes, and each account/menu needs its own position.
 const drawerPositions = new Map<string, number>();
 
-function DrawerScroll({ positionKey, animate, children }: { positionKey: string; animate: boolean; children: ReactNode }) {
+function DrawerScroll({ positionKey, children }: { positionKey: string; children: ReactNode }) {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -625,7 +718,7 @@ function DrawerScroll({ positionKey, animate, children }: { positionKey: string;
     return () => observer.disconnect();
   }, [positionKey]);
   return (
-    <motion.div
+    <div
       ref={viewport}
       className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
       onScroll={(event) => {
@@ -637,22 +730,17 @@ function DrawerScroll({ positionKey, animate, children }: { positionKey: string;
         if (saved > maximum && element.scrollTop === maximum) return;
         if (element.clientHeight > 0) drawerPositions.set(positionKey, element.scrollTop);
       }}
-      initial={animate ? { opacity: 0, x: -16 } : false}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
     >
       <div ref={content} className="pb-4">{children}</div>
-    </motion.div>
+    </div>
   );
 }
 
 export function Layout({
   children,
-  sidebar,
   fill = false,
 }: {
   children: ReactNode;
-  sidebar?: (close: () => void) => ReactNode;
   /** Pin the page to the viewport height (instead of growing with its content) so an inner
    *  panel — the console — can scroll on its own. */
   fill?: boolean;
@@ -660,7 +748,7 @@ export function Layout({
   const [system, setSystem] = useState<SystemInfo | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileDrawer = useRef<HTMLElement>(null);
-  const [rail, setRail] = useState(() => readFlag(RAIL_KEY));
+  const [rail, setRail] = useState(storedRail);
   const location = useLocation();
   const { user } = useAuth();
 
@@ -669,6 +757,12 @@ export function Layout({
       .get<SystemInfo>('/system')
       .then(setSystem)
       .catch(() => setSystem(null));
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setRail(storedRail());
+    window.addEventListener(RAIL_EVENT, sync);
+    return () => window.removeEventListener(RAIL_EVENT, sync);
   }, []);
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
@@ -686,32 +780,19 @@ export function Layout({
     wide.addEventListener('change', resized);
     return () => wide.removeEventListener('change', resized);
   }, []);
-  function toggleMenu() {
-    if (window.matchMedia('(min-width: 768px)').matches) {
-      setRail((r) => {
-        writeFlag(RAIL_KEY, !r);
-        return !r;
-      });
-    } else setMobileOpen((o) => !o);
-  }
 
   // /instances/<id>/status → /instances/<id>: subpage changes are animated by the instance view itself.
   const pageKey = location.pathname.split('/').slice(0, 3).join('/') || '/';
-  const navKey = sidebar ? pageKey : 'main';
-  const [animateNav] = useState(() => {
-    const changed = lastNavKey !== null && lastNavKey !== navKey;
-    lastNavKey = navKey;
-    return changed;
-  });
 
   const nav = (device: 'desktop' | 'mobile') => {
     const compact = device === 'desktop' && rail;
     return (
       <RailContext.Provider value={compact}>
-        <div className={`flex h-full flex-col pt-2 ${compact ? 'px-2' : 'pl-2 pr-3'}`}>
-          {!sidebar && <NewButton onNavigate={close} />}
-          <DrawerScroll positionKey={`${user?.id}:${navKey}:${device}`} animate={animateNav}>
-            {sidebar ? sidebar(close) : <MainNav onNavigate={close} />}
+        <div className={`flex h-full flex-col ${compact ? 'px-2' : 'px-3'}`}>
+          {device === 'desktop' && <div className={`flex h-14 shrink-0 items-center ${compact ? 'justify-center' : 'px-1'}`}><Brand compact={compact} /></div>}
+          <div className="shrink-0 py-2"><HostPicker system={system} /></div>
+          <DrawerScroll positionKey={`${user?.id}:${device}`}>
+            <MainNav onNavigate={close} />
           </DrawerScroll>
         </div>
       </RailContext.Provider>
@@ -719,48 +800,52 @@ export function Layout({
   };
 
   return (
-    <div className="ui-app relative isolate flex h-screen flex-col bg-surface-950">
+    <div className="ui-app relative isolate flex h-screen bg-surface-950">
       <Wallpaper />
-      <TopBar onMenu={toggleMenu} onOtherAction={close} menuLabel={mobileOpen ? 'Close menu' : rail ? 'Expand menu' : 'Main menu'} system={system} />
+      <aside
+        className={`ui-sidebar relative z-[1] hidden shrink-0 bg-surface-950 transition-[width] duration-200 ease-out md:block ${rail ? 'w-[4.25rem]' : 'w-60'}`}
+        data-rail={rail ? 'true' : undefined}
+      >
+        {/* Separate highlight namespaces, so the indicator doesn't fly across when the rail toggles. */}
+        <LayoutGroup id={rail ? 'rail' : 'drawer'}>{nav('desktop')}</LayoutGroup>
+      </aside>
 
-      <div className="relative z-[1] flex min-h-0 flex-1">
-        <aside
-          className={`ui-sidebar hidden shrink-0 bg-surface-950 transition-[width] duration-300 ease-out md:block ${rail ? 'w-[4.5rem]' : 'w-64'}`}
-          data-rail={rail ? 'true' : undefined}
-        >
-          {/* Separate highlight namespaces, so the indicator doesn't fly across when the rail toggles. */}
-          <LayoutGroup id={rail ? 'rail' : 'drawer'}>{nav('desktop')}</LayoutGroup>
-        </aside>
+      <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
+        <TopBar onRail={() => saveRail(!rail)} onAction={close} rail={rail} system={system} />
 
-        {/* Phone drawer. It stays mounted and slides with CSS: when closed it ignores every touch, so
-            its backdrop can never be left covering the page (an interrupted exit animation used to
-            leave an invisible layer that swallowed taps and scrolling until a reload). */}
-        {/* It opens below the top bar, which stays in place so the menu button can close it again. */}
-        <div ref={node => { if (node) node.inert = !mobileOpen; }} className={`fixed inset-x-0 bottom-0 top-16 z-40 md:hidden ${mobileOpen ? '' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
-          <div className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${mobileOpen ? 'opacity-100' : 'opacity-0'}`} onClick={close} />
-          <aside
-            ref={mobileDrawer} role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? 'true' : undefined} aria-label="Main navigation" tabIndex={-1}
-            className={`ui-sidebar absolute inset-y-0 left-0 w-72 max-w-[85vw] rounded-r-2xl bg-surface-950 shadow-card transition-transform duration-300 ease-out ${
-              mobileOpen ? 'translate-x-0' : '-translate-x-full'
-            }`}
-          >
-            {/* Own namespace for the sliding "active item" highlight, separate from the desktop sidebar's. */}
-            {drawerMounted && <LayoutGroup id="mobile-drawer">{nav('mobile')}</LayoutGroup>}
-          </aside>
-        </div>
-
-        <div ref={node => { if (node) node.inert = mobileOpen; }} className="ui-sheet relative flex min-w-0 flex-1 flex-col">
-          <PanelUpdateBanner />
-          <a href="#main-content" className="ui-skip-link">Skip to main content</a>
-          <main id="main-content" tabIndex={-1} className="ui-main min-h-0 flex-1 overflow-y-auto">
-            <div
-              key={pageKey}
-              className={fill ? 'h-full' : 'min-h-full'}
+        <div className="relative flex min-h-0 flex-1">
+          {/* Phone drawer. It stays mounted and slides with CSS: when closed it ignores every touch, so
+              its backdrop can never be left covering the page (an interrupted exit animation used to
+              leave an invisible layer that swallowed taps and scrolling until a reload). */}
+          {/* It opens between the header and the bottom bar, whose "More" button can close it again. */}
+          <div ref={node => { if (node) node.inert = !mobileOpen; }} className={`absolute inset-0 z-40 overflow-hidden md:hidden ${mobileOpen ? '' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
+            <div className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${mobileOpen ? 'opacity-100' : 'opacity-0'}`} onClick={close} />
+            <aside
+              ref={mobileDrawer} role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? 'true' : undefined} aria-label="Main navigation" tabIndex={-1}
+              className={`ui-sidebar absolute inset-y-0 right-0 w-72 max-w-[85vw] bg-surface-950 shadow-card transition-transform duration-200 ease-out ${
+                mobileOpen ? 'translate-x-0' : 'translate-x-full'
+              }`}
             >
-              {children}
-            </div>
-          </main>
+              {/* Own namespace for the sliding "active item" highlight, separate from the desktop sidebar's. */}
+              {drawerMounted && <LayoutGroup id="mobile-drawer">{nav('mobile')}</LayoutGroup>}
+            </aside>
+          </div>
+
+          <div ref={node => { if (node) node.inert = mobileOpen; }} className="ui-sheet relative flex min-w-0 flex-1 flex-col">
+            <PanelUpdateBanner />
+            <a href="#main-content" className="ui-skip-link">Skip to main content</a>
+            <main id="main-content" tabIndex={-1} className="ui-main min-h-0 flex-1 overflow-y-auto">
+              <div
+                key={pageKey}
+                className={fill ? 'h-full' : 'min-h-full'}
+              >
+                {children}
+              </div>
+            </main>
+          </div>
         </div>
+
+        <BottomNav open={mobileOpen} onMore={() => setMobileOpen((o) => !o)} />
       </div>
     </div>
   );
@@ -769,9 +854,9 @@ export function Layout({
 /** Standard page header for top-level pages: a plain title, a short description, the page's main action. */
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="ui-page-header mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0 flex-1 basis-64">
-        <h1 className="ui-page-title break-words text-[28px] font-normal leading-9 text-ink-50">{t(title)}</h1>
+    <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="ui-page-header mb-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 flex-1 basis-36">
+        <h1 className="ui-page-title break-words text-[1.75rem] font-normal leading-9 text-ink-50">{t(title)}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-400">{t(subtitle)}</p>}
       </div>
       {action}

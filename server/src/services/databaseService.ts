@@ -140,7 +140,7 @@ const MAX_PER_SERVER = 10;
 export async function createDatabase(serverId: string, input: { hostId?: unknown; name?: unknown; remote?: unknown }): Promise<ServerDatabase> {
   const hosts = listHosts();
   const host = typeof input.hostId === 'string' && input.hostId ? getHost(input.hostId) : hosts[0] ?? null;
-  if (!host) throw new HttpError(400, 'No database host is set up — an admin adds one under Configuration → Databases');
+  if (!host) throw new HttpError(400, 'No database host is set up — an admin adds one under Settings → Databases');
   const suffix = str(input.name, 40).toLowerCase();
   if (!/^[a-z0-9_]{1,40}$/.test(suffix)) throw new HttpError(400, 'Database names use lowercase letters, digits and _');
   const remote = str(input.remote, 100) || '%';

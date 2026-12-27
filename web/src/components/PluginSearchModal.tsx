@@ -187,12 +187,12 @@ export function PluginSearchModal({
                 <>
                   Add one under{' '}
                   <Link to="/configuration" className="font-medium underline" onClick={onClose}>
-                    Configuration → CurseForge
+                    Settings → CurseForge
                   </Link>
                   .
                 </>
               ) : (
-                'Ask an admin to add one in Configuration.'
+                'Ask an admin to add one in Settings.'
               )}{' '}
               {catalog === 'bedrock' && 'Until then, upload .mcpack / .mcaddon files directly.'}
             </Notice>

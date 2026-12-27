@@ -44,7 +44,7 @@ export function TemplateCard() {
     setSaving(true);
     try {
       await api.post(base, { files: picked, name: name || server!.name, description, variables: variables.filter((v) => v.key) });
-      toast.success('Saved to the template library (Configuration → Server templates)');
+      toast.success('Saved to the template library (Settings → Server templates)');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to save');
     } finally {

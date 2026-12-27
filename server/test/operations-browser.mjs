@@ -27,23 +27,25 @@ const server = app.listen(0, '127.0.0.1'); await once(server, 'listening'); cons
 try {
   await runBrowser(origin, async ({ evaluate, navigate, text, click, until, viewport }) => {
     await viewport(480, 900);
+    const section = label => evaluate(`[...document.querySelectorAll('.ui-section-nav button')].find(e => e.textContent.trim().startsWith(${JSON.stringify(label)})).click()`);
     await navigate('/'); await text('Your instances');
-    await evaluate("document.querySelector('button[aria-label=\"Main menu\"]').click()");
-    await text('Configuration');
+    await evaluate("document.querySelector('button[aria-label=\"More\"]').click()");
+    await text('Settings');
     assert.equal(await evaluate("!!document.querySelector('a[href=\"/docker\"], a[href=\"/libvirt\"], a[href=\"/firewall\"]')"), false);
     // HTTP LAN origins do not expose randomUUID. Exercise sidebar navigation in that environment.
     await evaluate("Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true })");
-    await click('Configuration'); await text('Appearance'); await text('System');
-    await click('Operations'); await text('Provision an instance'); await text('Fixture host');
+    // On a phone Settings and Operations open on a list of sections; each section is its own page.
+    await click('Settings'); await text('Appearance'); await section('Appearance'); await text('System');
+    await click('Operations'); await text('Host fleet'); await section('Host fleet'); await text('Provision an instance'); await text('Fixture host');
     assert.equal(await evaluate('location.pathname'), '/configuration/operations');
     await click('Start a different request'); await text('New request ID selected.');
-    await click('IP / port pools'); await text('Local IP / port pools');
-    await click('My Steam accounts'); await text('Saved Steam user');
-    await click('CurseForge modpacks'); await text('Install a CurseForge server modpack'); await click('Search'); await text('Fixture CurseForge pack');
+    await section('IP / port pools'); await text('Local IP / port pools');
+    await section('My Steam accounts'); await text('Saved Steam user');
+    await section('CurseForge modpacks'); await text('Install a CurseForge server modpack'); await click('Search'); await text('Fixture CurseForge pack');
     await navigate('/host-console'); await text('Host console dependencies'); await text('Python 3, make, C++ compiler'); await click('Install / repair automatically'); await text('Fixture: no installation performed'); assert.deepEqual(install, { installSystemTools: false });
-    await navigate('/operations'); await text('Provision an instance');
+    await navigate('/operations'); await text('Host fleet'); await section('Host fleet'); await text('Provision an instance');
     assert.equal(await evaluate('location.pathname'), '/configuration/operations');
-    await click('Configuration'); await click('Host & runtimes'); await text('Default Java environment');
+    await click('Settings'); await section('Host & runtimes'); await text('Default Java environment');
     await until(() => evaluate("[...document.querySelectorAll('select')].some(e => e.closest('label')?.textContent.includes('Installed system Java'))"), 'system Java choices loaded');
     await evaluate(`const select = [...document.querySelectorAll('select')].find(e => e.closest('label')?.textContent.includes('Installed system Java')); select.value = '/usr/lib/jvm/java-21/bin/java'; select.dispatchEvent(new Event('change', { bubbles: true }));`);
     await click('Set system default'); await text('Change the host’s default Java?'); await click('Confirm');

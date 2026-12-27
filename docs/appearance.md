@@ -1,16 +1,28 @@
 # Appearance and backgrounds
 
+## Theme, accent, density and sidebar
+
+**Settings → Appearance** changes how Outpost looks in the current browser. Everything applies immediately; there is nothing to save.
+
+- **Theme.** Nightfall, black with a purple accent, is the default. Signal, Outpost Classic, Windows XP, Minecraft, Windows Vista / 7 and Frutiger Aero are also available.
+- **Color mode.** Signal and Nightfall have light and dark versions, or follow the device. Dark is the default.
+- **Accent color.** Ten accents for Nightfall and Signal; until one is picked, Nightfall is purple and Signal teal. Other themes keep their own.
+- **Interface density.** Compact, Comfortable or Spacious, in every theme.
+- **Reduced effects** and **Sidebar behavior.**
+
+**Reset to defaults** restores these choices. It does not change the language or the account background below. Administrators can still assign a theme to an account.
+
 ## Instance banner artwork
 
-Open an instance's **Configuration → Artwork**, or select **Customize banner** in its header. Upload PNG, JPEG or still WebP artwork, preview the header and card crops, and adjust horizontal and vertical focus before saving. **Restore default** removes the custom artwork.
+Open an instance's **Configuration → Artwork**, or select the picture (**Customize banner**) in its header. Upload PNG, JPEG or still WebP artwork, preview the header and card crops, and adjust horizontal and vertical focus before saving. **Restore default** removes the custom artwork.
 
-Images can be up to 8 MB and 16 megapixels, with dimensions from 32×16 to 8192×8192. A wide image around 1200×300 is recommended. Custom banners appear in the instance header and the instance list's banner cards, and apply to everyone with access to that instance. Editing requires configuration permission; viewing requires instance access.
+Images can be up to 8 MB and 16 megapixels, with dimensions from 32×16 to 8192×8192. A wide image around 1200×300 is recommended. Custom banners appear as the picture in the instance header and in the instance list, and apply to everyone with access to that instance. Editing requires configuration permission; viewing requires instance access.
 
 Artwork is stored in the instance's `.outpost` folder and travels with full file backups and transfers. Missing or unreadable images fall back to the default illustration. Verify with `node server/test/banner-artwork.mjs` after building the server.
 
 ## Account backgrounds
 
-Open **Configuration → Appearance → Background animation** to choose a background independently of your theme.
+Open **Settings → Appearance → Background animation** to choose a background independently of your theme.
 
 Six custom styles are available:
 

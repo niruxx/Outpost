@@ -403,7 +403,7 @@ export function CreateServerModal({
 
         {(loader === 'forge' || loader === 'neoforge' || loader === 'spongeforge' || loader === 'quilt') && (
           <p className="rounded-lg border border-surface-600 px-3 py-2 text-xs text-ink-400">
-            The {loader === 'quilt' ? 'Quilt' : 'Forge'} installer runs on this machine with the Java this Minecraft version needs (Configuration → Java runtimes). It downloads Minecraft and libraries, so the first install takes a few minutes.
+            The {loader === 'quilt' ? 'Quilt' : 'Forge'} installer runs on this machine with the Java this Minecraft version needs (Settings → Java runtimes). It downloads Minecraft and libraries, so the first install takes a few minutes.
           </p>
         )}
 

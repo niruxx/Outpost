@@ -1,6 +1,6 @@
 # Malware scanning, live mod monitoring and upload protection
 
-Open **Configuration → Operations → Antivirus** as an administrator. Instance-specific reports are also under **Instance → Configuration → Malware protection**. Settings apply to the local Outpost host; configure each linked host separately.
+Open **Settings → Operations → Antivirus** as an administrator. Instance-specific reports are also under **Instance → Configuration → Malware protection**. Settings apply to the local Outpost host; configure each linked host separately.
 
 ## Installation and activation
 

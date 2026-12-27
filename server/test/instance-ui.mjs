@@ -57,14 +57,14 @@ try {
     assert(await evaluate(`(() => {const m=document.querySelector('[data-console-main]').getBoundingClientRect(),s=document.querySelector('aside[aria-label="Console information"]').getBoundingClientRect();return s.left>=m.right && m.width>400;})()`), 'Desktop roster sits to the right of console');
     assert(!await evaluate(`document.querySelector('[aria-label="Player roster"]').innerText.includes('Offline player')`));
     await captureScreenshot(path.join(artifacts, 'console-desktop.png'));
-    for (const theme of ['outpost', 'classic', 'minecraft', 'xp', 'vista', 'aero']) {
+    for (const theme of ['signal', 'outpost', 'classic', 'minecraft', 'xp', 'vista', 'aero']) {
       await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);
       for (const width of [320, 390, 768, 1280]) {
         await viewport(width, 900); await until(bannerFits, `banner containment ${theme}/${width}`);
         assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'), `No horizontal overflow ${theme}/${width}`);
       }
     }
-    await evaluate("document.documentElement.dataset.theme='outpost'"); await viewport(390, 844);
+    await evaluate("document.documentElement.dataset.theme='signal'"); await viewport(390, 844);
     assert(await evaluate(`(() => {const m=document.querySelector('[data-console-main]').getBoundingClientRect(),s=document.querySelector('aside[aria-label="Console information"]').getBoundingClientRect();return s.top>=m.bottom;})()`), 'Mobile roster moves below console');
     await captureScreenshot(path.join(artifacts, 'console-mobile.png'));
     faults.roster = true; await click('Refresh players'); await text('showing the last successful snapshot'); await text('Fixture query timed out');
@@ -89,7 +89,7 @@ try {
     await click('Customize banner'); await until(() => evaluate(`location.pathname==='/instances/java/configuration' && location.search==='?section=artwork'`), 'banner settings link destination');
     assert.deepEqual(mutations, [], 'Information panels do not mutate instance or player settings');
   }, { artifactDirectory: artifacts });
-  console.log('Instance UI: banner bounds across six themes and four widths, console roster/sidebar, Java/Bedrock/Steam players, stale/error/empty/offline states, instance isolation, read-only access and status details passed.');
+  console.log('Instance UI: banner bounds across seven themes and four widths, console roster/sidebar, Java/Bedrock/Steam players, stale/error/empty/offline states, instance isolation, read-only access and status details passed.');
 } finally {
   for (const socket of wss.clients) socket.terminate();
   await new Promise(resolve => wss.close(resolve)); http.closeAllConnections(); await new Promise(resolve => http.close(resolve));

@@ -52,13 +52,13 @@ export function BannerArtworkCard() {
     } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not save banner artwork'); }
     finally { setBusy(false); setProgress(null); }
   }
-  const renderPreview = (fade: boolean) => <GameBanner kind={gameKindOf(server!)} seed={serverId} serverId={serverId} artwork={artwork ? { ...artwork, positionX, positionY } : null} previewUrl={preview} positionX={positionX} positionY={positionY} fade={fade} />;
+  const renderPreview = () => <GameBanner kind={gameKindOf(server!)} seed={serverId} serverId={serverId} artwork={artwork ? { ...artwork, positionX, positionY } : null} previewUrl={preview} positionX={positionX} positionY={positionY} fade={false} />;
   return <Card className="p-5">
     <CardTitle>Custom instance banner</CardTitle>
-    <p className="mb-4 text-sm text-ink-400">Upload your own artwork for this instance, including games and apps without built-in artwork. It appears in the instance header and banner cards for everyone with access.</p>
-    <div className="relative h-36 overflow-hidden rounded-2xl bg-surface-950" aria-label="Instance header banner preview">{renderPreview(true)}</div>
+    <p className="mb-4 text-sm text-ink-400">Upload your own artwork for this instance, including games and apps without built-in artwork. It appears in the instance header, the instance list and banner cards for everyone with access.</p>
+    <div className="relative h-[5.25rem] w-28 overflow-hidden rounded-xl bg-surface-950" aria-label="Instance header banner preview">{renderPreview()}</div>
     <p className="mb-3 mt-1 text-xs text-ink-400">Header preview</p>
-    <div className="relative h-24 w-full max-w-sm overflow-hidden rounded-2xl bg-surface-950" aria-label="Instance card banner preview">{renderPreview(false)}</div>
+    <div className="relative h-24 w-full max-w-sm overflow-hidden rounded-2xl bg-surface-950" aria-label="Instance card banner preview">{renderPreview()}</div>
     <p className="mb-4 mt-1 text-xs text-ink-400">Card preview — cropping depends on screen width.</p>
     <UploadTracker progress={progress} /><ErrorText>{error}</ErrorText>
     {!can('settings') && <Notice tone="info">Editing instance artwork requires configuration permission.</Notice>}

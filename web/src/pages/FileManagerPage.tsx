@@ -46,7 +46,7 @@ export function FileManagerPage({ host = false }: { host?: boolean }) {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+      <div className="ui-page">
         <PageHeader
           title={host ? 'Host File Manager' : 'File Management'}
           subtitle={host ? 'Browse and edit files on the host machine. Turn on Admin Mode in the top bar to work as root.' : 'Browse, edit, upload and download files for each instance.'}

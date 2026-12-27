@@ -125,7 +125,7 @@ export function AuditPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      <div className="ui-page">
         <PageHeader
           title="Audit Log"
           subtitle="Who did what on this panel, from where — and the host's own system logs."

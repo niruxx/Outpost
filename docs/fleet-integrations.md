@@ -1,6 +1,6 @@
 # Fleet, integrations and extensibility
 
-Administrators can open **Configuration → Operations** for Host enrollment, Capacity & placement, Fleet recovery, Billing integrations, Extension SDK and Community catalog. Enabled extension pages are also available from **Extensions** in the main navigation. Upgrade every linked host before using the capacity and recovery protocols.
+Administrators can open **Settings → Operations** for Host enrollment, Capacity & placement, Fleet recovery, Billing integrations, Extension SDK and Community catalog. Enabled extension pages are also available from **Extensions** in the main navigation. Upgrade every linked host before using the capacity and recovery protocols.
 
 ## Install and enroll a host
 

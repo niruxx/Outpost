@@ -1,7 +1,7 @@
 import { GameWorkflowsTab } from './server/GameWorkflowsTab.js';
 import { beammpInfo } from '../lib/beammp.js';
 import { ReliabilityTab } from './server/ReliabilityTab.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Cs2Tab } from './server/Cs2Tab.js';
 import { Tf2Tab } from './server/Tf2Tab.js';
 import { WorldHealthTab } from './server/WorldHealthTab.js';
@@ -9,16 +9,17 @@ import { GamerulesTab } from './server/GamerulesTab.js';
 import { GameSettingsTab } from './server/GameSettingsTab.js';
 import { CapabilitiesTab, CapabilityGate } from './server/CapabilitiesTab.js';
 import { setVisibleInterval } from '../lib/perf.js';
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { motion, LayoutGroup } from 'framer-motion';
-import { Layout, NavItem, NavSectionLabel, useRail } from '../components/Layout.js';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Layout } from '../components/Layout.js';
 import { t } from '../i18n/index.js';
-import { StatusBadge, StatusDot, SuspendedBadge } from '../components/StatusBadge.js';
+import { StatusBadge, SuspendedBadge } from '../components/StatusBadge.js';
 import { Button, Card } from '../components/ui.js';
 import { Logo } from '../components/Logo.js';
 import { gameLabel, GameTile, gameKindOf } from '../components/GameArt.js';
 import { GameBanner } from '../components/GameBanner.js';
-import { Icon } from '../components/icons.js';
+import { copyToClipboard, useContextMenuApi } from '../components/ContextMenu.js';
+import { Icon, type IconName } from '../components/icons.js';
 import { useToast } from '../components/Toast.js';
 import { ServerDetailProvider, useServerDetail } from './server/ServerContext.js';
 import { StatusTab } from './server/StatusTab.js';
@@ -49,109 +50,151 @@ import { ProxyTab } from './server/ProxyTab.js';
 import { GmodTab, isGmodServer } from './server/GmodTab.js';
 import { SteamPlayersTab, hasBrowserStats } from './server/BrowserStats.js';
 
-function InstanceNav({ server, onNavigate }: { server: ServerRecord; onNavigate: () => void }) {
-  const isCs2 = server.platform === 'steam' && (server.steam_preset === 'cs2' || (!server.steam_preset && server.steam_app_id === '730'));
-  const steam = !isMinecraftPlatform(server.platform);
+interface TabLink { to: string; label: string; icon: IconName }
+interface TabGroup { title: string; items: TabLink[] }
+
+/** Every section this instance has. `primary` fills the tab row; `more` sits in the More panel, grouped. */
+function instanceSections(server: ServerRecord, seesActivity: boolean): { primary: TabLink[]; more: TabGroup[] } {
+  const steam = server.platform === 'steam';
+  const isCs2 = steam && (server.steam_preset === 'cs2' || (!server.steam_preset && server.steam_app_id === '730'));
+  const isTf2 = steam && (server.steam_preset === 'tf2' || (!server.steam_preset && server.steam_app_id === '232250'));
   // Proxies have no world: no players file, ops, whitelist, map or rewind.
   const proxy = isProxyLoader(server.loader);
-  const world = !steam && !proxy;
-  const kind = gameKindOf(server);
-  const beammp = !!beammpInfo(server);
-  const addons = server.platform === 'java' || server.platform === 'bedrock' || server.platform === 'steam' || beammp;
-  // Only label the game group when something lands in it.
-  const game = world || proxy || addons || isCs2 || isGmodServer(server) || hasBrowserStats(server);
-  const rail = useRail();
+  const world = isMinecraftPlatform(server.platform) && !proxy;
+  const addons = server.platform === 'java' || server.platform === 'bedrock' || steam || !!beammpInfo(server);
+  const link = (to: string, label: string, icon: IconName, when = true): TabLink[] => (when ? [{ to, label, icon }] : []);
+  return {
+    primary: [
+      ...link('status', 'Overview', 'status'),
+      ...link('console', 'Console', 'console'),
+      ...link('files', 'Files', 'folder'),
+      ...link('configuration', 'Configuration', 'configuration'),
+      ...link('plugins', addonNavLabel(server), 'plugin', addons),
+      ...link('players', 'Players', 'player', world || hasBrowserStats(server)),
+      ...link('backups', 'Backups', 'backup'),
+      ...link('tasks', 'Tasks', 'clock'),
+      ...link('update', 'Updates', 'update'),
+    ],
+    more: [
+      {
+        title: gameLabel(gameKindOf(server)),
+        items: [
+          ...link('operator', 'Operators', 'shield', world),
+          ...link('whitelist', 'Whitelist', 'checklist', world),
+          ...link('workshop', 'Workshop', 'box', steam && server.steam_preset !== 'core_keeper'),
+          ...link('core-keeper', 'Worlds & characters', 'map', steam && server.steam_preset === 'core_keeper'),
+          ...link('network', 'Network', 'node', proxy),
+          ...link('cs2', 'CS2', 'bolt', isCs2),
+          ...link('game-settings', 'Game settings', 'configuration', steam && !['cs2', 'tf2', 'gmod'].includes(server.steam_preset ?? '') && !(!server.steam_preset && ['730', '232250', '4020'].includes(server.steam_app_id ?? ''))),
+          ...link('tf2', 'TF2', 'bolt', isTf2),
+          ...link('gamerules', 'Gamerules', 'configuration', world),
+          ...link('gmod', "Garry's Mod", 'bolt', isGmodServer(server)),
+          ...link('maps', 'Map', 'map', world),
+          ...link('world-health', 'World Health', 'shieldCheck', (server.platform === 'java' && !proxy) || (steam && (server.steam_preset === 'terraria' || server.steam_app_id === '105600'))),
+          ...link('rewind', 'World Rewind', 'refresh', world),
+          ...link('game-workflows', 'Game workflows', 'bolt'),
+        ],
+      },
+      {
+        title: 'Instance',
+        items: [
+          ...link('reliability', 'Reliability', 'shieldCheck'),
+          ...link('activity', 'Activity', 'eye', seesActivity),
+          ...link('capabilities', 'Capabilities', 'checklist'),
+          ...link('wine', 'Wine', 'wine', steam || server.platform === 'custom'),
+          ...link('upnp', 'UPnP', 'router'),
+        ],
+      },
+    ],
+  };
+}
+
+/** Phones keep the first three sections in the row and list the rest under More. */
+const PHONE_TABS = 3;
+
+function InstanceTabs({ server }: { server: ServerRecord }) {
   const { isAdmin, isOwner } = useServerDetail();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { primary, more } = instanceSections(server, isAdmin || isOwner);
+  const current = pathname.split('/')[3] ?? 'status';
+  const at = primary.findIndex((l) => l.to === current);
+  const hidden = more.flatMap((g) => g.items).find((l) => l.to === current);
+
+  useEffect(() => {
+    setOpen(false);
+    // Bring the active tab into view when the row scrolls; only the row moves, never the page.
+    const el = row.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && row.current) row.current.scrollLeft = el.offsetLeft - (row.current.clientWidth - el.offsetWidth) / 2;
+  }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); };
+  }, [open]);
+
+  const panelLink = (l: TabLink) => (
+    <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)} className={({ isActive }) => `state-layer flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-secondary-container font-medium text-secondary-on-container' : 'text-ink-200'}`}>
+      <Icon name={l.icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
+      <span className="min-w-0 truncate">{t(l.label)}</span>
+    </NavLink>
+  );
+
   return (
-    <LayoutGroup id="instance-nav">
-    <nav className="space-y-1">
-      <NavLink
-        to="/"
-        onClick={onNavigate}
-        title={rail ? t('All instances') : undefined}
-        aria-label={rail ? t('All instances') : undefined}
-        className={`state-layer flex h-10 items-center gap-3 rounded-full text-sm font-medium text-ink-300 ${rail ? 'justify-center' : 'px-4'}`}
-      >
-        <Icon name="back" className="h-[18px] w-[18px]" />
-        {!rail && t('All instances')}
-      </NavLink>
-
-      {rail ? (
-        <div className="my-3 flex justify-center" title={`${server.name} · ${gameLabel(kind)}`}>
-          <span className="relative">
-            <GameTile kind={kind} className="h-10 w-10" running={server.status === 'running'} />
-            <span className="absolute -bottom-0.5 -right-0.5"><StatusDot status={server.status} suspended={!!server.suspended} /></span>
-          </span>
-        </div>
-      ) : (
-      <div className="ui-sidebar-panel my-3 flex items-center gap-3 rounded-2xl bg-surface-850 p-3">
-        <GameTile kind={kind} className="h-10 w-10" running={server.status === 'running'} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink-50">{server.name}</p>
-          <p className="truncate text-xs text-ink-400">{gameLabel(kind)}</p>
-        </div>
-        <StatusDot status={server.status} suspended={!!server.suspended} />
+    <nav ref={wrap} aria-label={t('Instance sections')} className="relative z-30 flex shrink-0 items-stretch shadow-[inset_0_-1px_0_rgb(var(--surface-700))]">
+      <div ref={row} className="ui-tabs relative min-w-0 flex-1 !shadow-none">
+        {primary.map((l, i) => (
+          <NavLink key={l.to} to={l.to} className={`ui-tab ${i >= PHONE_TABS ? 'max-sm:!hidden' : ''}`}>{t(l.label)}</NavLink>
+        ))}
       </div>
-      )}
-
-      <NavSectionLabel>Overview</NavSectionLabel>
-      <NavItem to="status" icon="status" label="Status" onClick={onNavigate} />
-      <NavItem to="console" icon="console" label="Console" onClick={onNavigate} />
-      <NavItem to="capabilities" icon="checklist" label="Capabilities" onClick={onNavigate} />
-      <NavItem to="files" icon="folder" label="File Management" onClick={onNavigate} />
-
-      {game && <NavSectionLabel>{gameLabel(kind)}</NavSectionLabel>}
-      {(world || hasBrowserStats(server)) && <NavItem to="players" icon="player" label="Players" onClick={onNavigate} />}
-      {world && <NavItem to="operator" icon="shield" label="Operators" onClick={onNavigate} />}
-      {world && <NavItem to="whitelist" icon="checklist" label="Whitelist" onClick={onNavigate} />}
-      {addons && <NavItem to="plugins" icon="plugin" label={addonNavLabel(server)} onClick={onNavigate} />}
-      {server.platform === 'steam' && server.steam_preset !== 'core_keeper' && <NavItem to="workshop" icon="box" label="Workshop" onClick={onNavigate} />}
-      {server.platform === 'steam' && server.steam_preset === 'core_keeper' && <NavItem to="core-keeper" icon="map" label="Worlds & characters" onClick={onNavigate} />}
-      {proxy && <NavItem to="network" icon="node" label="Network" onClick={onNavigate} />}
-      {isCs2 && <NavItem to="cs2" icon="bolt" label="CS2" onClick={onNavigate} />}
-      {server.platform === 'steam' && !['cs2', 'tf2', 'gmod'].includes(server.steam_preset ?? '') && !( !server.steam_preset && ['730', '232250', '4020'].includes(server.steam_app_id ?? '')) && <NavItem to="game-settings" icon="configuration" label="Game settings" onClick={onNavigate} />}
-      {server.platform === 'steam' && (server.steam_preset === 'tf2' || (!server.steam_preset && server.steam_app_id === '232250')) && <NavItem to="tf2" icon="bolt" label="TF2" onClick={onNavigate} />}
-      {world && <NavItem to="gamerules" icon="configuration" label="Gamerules" onClick={onNavigate} />}
-      {isGmodServer(server) && <NavItem to="gmod" icon="bolt" label="Garry's Mod" onClick={onNavigate} />}
-      {world && <NavItem to="maps" icon="map" label="Map" onClick={onNavigate} />}
-      {((server.platform === 'java' && !proxy) || (server.platform === 'steam' && (server.steam_preset === 'terraria' || server.steam_app_id === '105600'))) && <NavItem to="world-health" icon="shieldCheck" label="World Health" onClick={onNavigate} />}
-
-      <NavItem to="game-workflows" icon="bolt" label="Game workflows" onClick={onNavigate} />
-        <NavSectionLabel>Data</NavSectionLabel>
-      <NavItem to="reliability" icon="shieldCheck" label="Reliability" onClick={onNavigate} />
-        <NavItem to="backups" icon="backup" label="Backups" onClick={onNavigate} />
-      {(isAdmin || isOwner) && <NavItem to="activity" icon="eye" label="Activity" onClick={onNavigate} />}
-      {world && <NavItem to="rewind" icon="refresh" label="World Rewind" onClick={onNavigate} />}
-
-      <NavSectionLabel>Settings</NavSectionLabel>
-      <NavItem to="configuration" icon="configuration" label="Configuration" onClick={onNavigate} />
-      <NavItem to="tasks" icon="clock" label="Tasks & Automation" onClick={onNavigate} />
-      <NavItem to="update" icon="update" label="Versions & updates" onClick={onNavigate} />
-      {(server.platform === 'steam' || server.platform === 'custom') && <NavItem to="wine" icon="wine" label="Wine" onClick={onNavigate} />}
-      <NavItem to="upnp" icon="router" label="UPnP" onClick={onNavigate} />
+      <button
+        ref={trigger}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="instance-more"
+        data-active={!!hidden}
+        className={`ui-tab max-w-[11rem] !shrink ${at >= PHONE_TABS ? 'max-sm:!border-accent-400' : ''}`}
+      >
+        <span className="truncate">
+          {hidden ? t(hidden.label) : at >= PHONE_TABS ? <><span className="text-accent-400 sm:hidden">{t(primary[at].label)}</span><span className="hidden sm:inline">{t('More')}</span></> : t('More')}
+        </span>
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} className="h-4 w-4 shrink-0" />
+      </button>
+      {/* Always in the page so links stay reachable to find-in-page and tests; `hidden` keeps it out of the tab order. */}
+      <div id="instance-more" hidden={!open} className="ui-popover absolute right-0 top-full mt-2 max-h-[60dvh] w-[min(36rem,100%)] overflow-y-auto rounded-2xl bg-surface-800 p-3 shadow-card ring-1 ring-surface-600">
+        <div className="mb-2 grid grid-cols-2 gap-1 border-b border-surface-700 pb-2 sm:hidden">{primary.slice(PHONE_TABS).map(panelLink)}</div>
+        {more.map((g) => (
+          <section key={g.title} className="mb-2 last:mb-0">
+            <h2 className="px-3 py-1.5 text-xs font-medium text-ink-400">{t(g.title)}</h2>
+            <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">{g.items.map(panelLink)}</div>
+          </section>
+        ))}
+      </div>
     </nav>
-    </LayoutGroup>
   );
 }
 
-function CopyChip({ icon, label, value, copyValue, hint }: { icon: 'globe' | 'port'; label: string; value: string; copyValue?: string; hint?: string }) {
+function CopyChip({ icon, label, value, copyValue, hint }: { icon: IconName; label: string; value: string; copyValue?: string; hint?: string }) {
   const toast = useToast();
   return (
     <button
-      disabled={!copyValue && (value === '…' || value === 'Unavailable')}
-      onClick={() => {
-        navigator.clipboard
-          ?.writeText(copyValue ?? value)
-          .then(() => toast.success(`Copied ${copyValue ?? value}`))
-          .catch(() => toast.error('Clipboard unavailable'));
-      }}
+      type="button"
+      disabled={!copyValue}
+      onClick={() => void copyToClipboard(copyValue ?? value).then((ok) => (ok ? toast.success(`Copied ${copyValue ?? value}`) : toast.error('Clipboard unavailable')))}
       title={hint ?? `Copy ${label.toLowerCase()}`}
-      className="state-layer flex items-center gap-2 rounded-lg border border-surface-600 px-3 py-1.5 text-left transition-transform active:scale-[0.97]"
+      className="state-layer inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-surface-600 bg-surface-900 px-2.5 py-1 text-left"
     >
-      <Icon name={icon} className="h-4 w-4 text-accent-400" />
-      <span className="text-[11px] font-medium uppercase tracking-wide text-ink-400">{label}</span>
-      <span className="font-mono text-sm text-ink-100">{value}</span>
-      <Icon name="copy" className="h-3.5 w-3.5 text-ink-500" />
+      <Icon name={icon} className="h-4 w-4 shrink-0 text-ink-400" />
+      <span className="text-xs text-ink-400">{t(label)}</span>
+      <span className="min-w-0 truncate font-mono text-[13px] text-ink-100">{value}</span>
+      {copyValue && <Icon name="copy" className="h-3.5 w-3.5 shrink-0 text-ink-400" />}
     </button>
   );
 }
@@ -187,11 +230,14 @@ function AutoRestartCountdown({ onCancel, canCancel }: { onCancel: () => void; c
 }
 
 function LifecycleActions() {
+  const { open: openMenu } = useContextMenuApi();
+  const { isPinned, toggle } = usePinnedInstances();
+  const navigate = useNavigate();
   const { server, serverId, can, refresh, autoRestart } = useServerDetail();
   const canWrite = can('power');
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  if (!server || !canWrite || server.suspended) return null;
+  if (!server) return null;
 
   async function act(action: 'start' | 'stop' | 'restart' | 'retry-install' | 'kill') {
     setBusy(true);
@@ -208,45 +254,63 @@ function LifecycleActions() {
 
   const s = server.status;
   const runningLike = s === 'running' || s === 'starting';
+  const locked = !canWrite || !!server.suspended;
+  const more = (
+    <Button
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        openMenu({ x: r.left, y: r.bottom + 6 }, [
+          { label: isPinned(serverId) ? 'Unpin from sidebar' : 'Pin to sidebar', icon: 'pin', onSelect: () => toggle(serverId) },
+          { label: 'Copy instance ID', icon: 'copy', onSelect: () => void copyToClipboard(serverId).then((ok) => (ok ? toast.success('Copied instance ID') : toast.error('Clipboard unavailable'))) },
+          can('settings') && { label: 'Configuration', icon: 'configuration', onSelect: () => navigate(`/instances/${serverId}/configuration`) },
+          !locked && (runningLike || s === 'stopping') && 'separator',
+          !locked && (runningLike || s === 'stopping') && { label: 'Force kill (no save)', icon: 'bolt', danger: true, disabled: busy, onSelect: () => void act('kill') },
+        ]);
+      }}
+      aria-haspopup="menu"
+      aria-label={t('More actions')}
+      className="max-sm:!px-3"
+    >
+      <Icon name="moreHorizontal" className="h-4 w-4" />
+      <span className="hidden sm:inline">{t('More actions')}</span>
+    </Button>
+  );
+  if (locked) return more;
   if (autoRestart?.pendingAt && !runningLike) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <AutoRestartCountdown canCancel={canWrite} onCancel={() => act('stop')} />
         {canWrite && (
           <Button variant="primary" disabled={busy} onClick={() => act('start')}>
-            <Icon name="play" className="h-4 w-4" /> Start now
+            <Icon name="play" className="h-4 w-4" /> {t('Start now')}
           </Button>
         )}
+        {more}
       </div>
     );
   }
-  if (s === 'install_failed') {
-    return (
-      <Button variant="primary" disabled={busy} onClick={() => act('retry-install')}>
-        <Icon name="restart" className="h-4 w-4" /> Retry install
-      </Button>
-    );
-  }
-  if (s === 'stopped' || s === 'crashed') {
-    return (
-      <Button variant="primary" disabled={busy} onClick={() => act('start')}>
-        <Icon name="play" className="h-4 w-4" /> Start
-      </Button>
-    );
-  }
+  const wide = 'flex-1 sm:flex-none';
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button disabled={busy || !runningLike} onClick={() => act('restart')}>
-        <Icon name="restart" className="h-4 w-4" /> Restart
-      </Button>
-      <Button variant="danger" disabled={busy || !runningLike} onClick={() => act('stop')}>
-        <Icon name="stop" className="h-4 w-4" /> Stop
-      </Button>
-      {(runningLike || s === 'stopping') && (
-        <Button variant="ghost" disabled={busy} onClick={() => act('kill')} title="Kill the process immediately without saving">
-          <Icon name="bolt" className="h-4 w-4" /> Force kill
+    <div className="flex gap-2 sm:gap-3">
+      {s === 'install_failed' ? (
+        <Button variant="primary" className={wide} disabled={busy} onClick={() => act('retry-install')}>
+          <Icon name="restart" className="h-4 w-4" /> {t('Retry install')}
         </Button>
+      ) : s === 'stopped' || s === 'crashed' ? (
+        <Button variant="primary" className={wide} disabled={busy} onClick={() => act('start')}>
+          <Icon name="play" className="h-4 w-4" /> {t('Start')}
+        </Button>
+      ) : (
+        <>
+          <Button variant="danger" className={wide} disabled={busy || !runningLike} onClick={() => act('stop')}>
+            <Icon name="stop" className="h-4 w-4" /> {t('Stop')}
+          </Button>
+          <Button className={wide} disabled={busy || !runningLike} onClick={() => act('restart')}>
+            <Icon name="restart" className="h-4 w-4" /> {t('Restart')}
+          </Button>
+        </>
       )}
+      {more}
     </div>
   );
 }
@@ -262,24 +326,7 @@ function OwnerChip() {
   );
 }
 
-function HeaderPin({ serverId }: { serverId: string }) {
-  const { isPinned, toggle } = usePinnedInstances();
-  const pinned = isPinned(serverId);
-  return (
-    <button
-      type="button"
-      onClick={() => toggle(serverId)}
-      aria-pressed={pinned}
-      title={pinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
-      aria-label={pinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
-      className={`state-layer rounded-full p-1.5 ${pinned ? 'text-accent-400' : 'text-ink-500'}`}
-    >
-      <Icon name="pin" className={`h-4 w-4 ${pinned ? 'fill-current' : ''}`} />
-    </button>
-  );
-}
-
-function InstanceTopBar({ server, compact }: { server: ServerRecord; compact: boolean }) {
+function InstanceHeader({ server, compact }: { server: ServerRecord; compact: boolean }) {
   const { can } = useServerDetail();
   const kind = gameKindOf(server);
   const endpoint = useEndpoint(server.id, server.server_port);
@@ -287,56 +334,48 @@ function InstanceTopBar({ server, compact }: { server: ServerRecord; compact: bo
   const live = server.status === 'running' || server.status === 'starting';
   const publicIp = publicAddress?.address ?? null;
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -6 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="ui-card ui-instance-header relative overflow-hidden rounded-3xl bg-surface-850"
-    >
-      {/* Per-game banner; content sits on the card below it, so it reads in light mode too.
-          The console keeps it short to leave room for the log. */}
-      <motion.div
-        className={`relative ${compact ? 'h-16 sm:h-20' : 'h-28 sm:h-36'}`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        <GameBanner kind={kind} seed={server.id} serverId={server.id} artwork={server.banner} />
-        {can('settings') && <div className="absolute inset-x-3 top-3 z-10 flex justify-end">
-          <Link to={`/instances/${server.id}/configuration?section=artwork`} className="state-layer inline-flex min-h-9 max-w-full items-center justify-center rounded-full bg-surface-950/90 px-3 py-1.5 text-xs font-medium text-ink-100 ring-1 ring-surface-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-400">Customize banner</Link>
-        </div>}
-      </motion.div>
-      {/* Only the tile overlaps the banner; the name and lifecycle buttons stay below it however
-          they wrap, so they never sit on top of the art. */}
-      <div className="relative flex flex-wrap items-start gap-x-4 gap-y-3 px-5 pt-3 sm:px-6">
-        <GameTile kind={kind} className={`${compact ? '-mt-10 h-14 w-14' : '-mt-12 h-16 w-16'} shrink-0 shadow-card ring-4 ring-surface-850`} running={server.status === 'running'} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 title={server.name} className="min-w-0 truncate text-2xl font-normal text-ink-50">{server.name}</h1>
-            <div className="inline-flex shrink-0 items-center gap-1.5">
-              {server.suspended ? <SuspendedBadge /> : <StatusBadge status={server.status} />}
-              <HeaderPin serverId={server.id} />
-            </div>
+    <header className="ui-instance-header -m-1 shrink-0 p-1">
+      <nav aria-label={t('Breadcrumb')} className="mb-3 flex min-w-0 items-center gap-2 text-sm text-ink-300">
+        <Link to="/instances" className="inline-flex shrink-0 items-center gap-2 hover:text-ink-50"><Icon name="back" className="h-4 w-4 sm:hidden" />{t('Instances')}</Link>
+        <Icon name="chevronRight" className="hidden h-3.5 w-3.5 shrink-0 text-ink-500 sm:block" />
+        <span className="hidden min-w-0 truncate text-ink-50 sm:block" aria-current="page">{server.name}</span>
+      </nav>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3 sm:gap-x-6">
+        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 ring-surface-700 sm:h-[5.25rem] sm:w-28">
+          <GameBanner kind={kind} seed={server.id} serverId={server.id} artwork={server.banner} fade={false} />
+          {!server.banner && <GameTile kind={kind} className="h-10 w-10 shadow-card" />}
+          {can('settings') && (
+            <Link to={`/instances/${server.id}/configuration?section=artwork`} title={t('Customize banner')} className="group absolute inset-0 flex items-end justify-end p-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-400">
+              <span className="sr-only">{t('Customize banner')}</span>
+              <Icon name="brush" className="h-6 w-6 rounded-md bg-surface-950/85 p-1 text-ink-100 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100" />
+            </Link>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 basis-40">
+          <h1 title={server.name} className="ui-page-title line-clamp-2 min-w-0 break-words text-2xl text-ink-50 sm:text-[1.75rem] sm:leading-9">{server.name}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-300">
+            {server.suspended ? <SuspendedBadge /> : <StatusBadge status={server.status} />}
+            <span className="inline-flex items-center gap-2">
+              <GameTile kind={kind} className="h-5 w-5 !rounded" running={live} />
+              {gameLabel(kind)}
+              {isMinecraftPlatform(server.platform) && ` · ${server.loader} ${server.version}`}
+            </span>
           </div>
-          <p className="mt-0.5 text-sm text-ink-400">
-            {gameLabel(kind)}
-            {isMinecraftPlatform(server.platform) && ` · ${server.loader} ${server.version}`}
-          </p>
         </div>
-        <div>
-          <LifecycleActions />
-        </div>
+        <div className="w-full sm:w-auto"><LifecycleActions /></div>
       </div>
-      <div className="relative mt-4 flex flex-wrap items-center gap-2 px-5 pb-5 sm:px-6">
+      {/* Phones show the addresses on Overview only, so the other sections start higher up. */}
+      <div className={`mt-3 flex-wrap items-center gap-2 ${compact ? 'hidden sm:flex' : 'flex'}`}>
         <CopyChip
-          icon="globe"
-          label="Local IP"
-          value={endpoint?.host ?? '…'}
+          icon="link"
+          label="Local"
+          value={endpoint ? `${endpoint.host}:${endpoint.port}` : '…'}
           copyValue={endpoint ? `${endpoint.host}:${endpoint.port}` : undefined}
           hint="Copy the LAN address — for players on the same network"
         />
         <CopyChip
           icon="globe"
-          label="Public IP"
+          label="Public"
           value={publicAddress === undefined ? '…' : publicIp ?? 'Unavailable'}
           copyValue={publicIp && endpoint ? `${publicIp}:${endpoint.port}` : publicIp ?? undefined}
           hint={
@@ -349,25 +388,24 @@ function InstanceTopBar({ server, compact }: { server: ServerRecord; compact: bo
         />
         <CopyChip icon="port" label="Port" value={`${server.server_port}/${(endpoint?.protocol ?? 'tcp').toUpperCase()}`} copyValue={String(server.server_port)} />
         {endpoint?.webUrl && (
-          <motion.a
+          <a
             href={endpoint.webUrl}
             target="_blank"
             rel="noreferrer"
-            whileTap={{ scale: 0.97 }}
-            className={`state-layer inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium ${
+            className={`state-layer inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-1 text-sm font-medium ${
               live ? 'bg-accent-400 text-accent-on' : 'bg-secondary-container text-secondary-on-container'
             }`}
             title={live ? endpoint.webUrl : 'Start the instance to use its web interface'}
           >
             <Icon name="globe" className="h-4 w-4" /> Open web UI
-          </motion.a>
+          </a>
         )}
         <OwnerChip />
         {endpoint && endpoint.bindAddress !== '0.0.0.0' && (
-          <span className="text-xs text-ink-500">bound to {endpoint.bindAddress}</span>
+          <span className="text-xs text-ink-400">bound to {endpoint.bindAddress}</span>
         )}
       </div>
-    </motion.header>
+    </header>
   );
 }
 
@@ -427,11 +465,12 @@ function InstancePageInner() {
   const onConsole = location.pathname.endsWith('/console');
 
   return (
-    <Layout fill={onConsole} sidebar={(close) => <InstanceNav server={server} onNavigate={close} />}>
-      <div className={`mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:px-8 ${onConsole ? 'h-full' : ''}`}>
-        <InstanceTopBar server={server} compact={onConsole} />
+    <Layout fill={onConsole}>
+      <div className={`ui-page flex flex-col gap-4 ${onConsole ? 'xl:h-full' : ''}`}>
+        <InstanceHeader server={server} compact={!location.pathname.endsWith('/status')} />
+        <InstanceTabs server={server} />
         {server.suspended === 1 && isAdmin && (
-          <div className="flex items-center gap-3 rounded-2xl bg-error-container px-4 py-3 text-sm text-error-on-container">
+          <div className="flex items-center gap-3 shrink-0 rounded-2xl bg-error-container px-4 py-3 text-sm text-error-on-container">
             <Icon name="lock" className="h-5 w-5" />
             <span className="flex-1">
               Suspended{server.suspended_reason ? `: ${server.suspended_reason}` : ''} — only admins can see or manage this instance.
@@ -441,10 +480,10 @@ function InstancePageInner() {
         )}
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.2 }}
-          className={onConsole ? 'min-h-0 flex-1' : ''}
+          className={onConsole ? 'min-h-0 flex-1' : 'min-w-0'}
         >
           <Routes>
             <Route index element={<Navigate to="status" replace />} />

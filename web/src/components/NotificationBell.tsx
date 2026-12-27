@@ -8,6 +8,9 @@ import { Icon } from './icons.js';
 import { Spinner } from './ui.js';
 import { EventItem, type EventPage, type PanelEvent } from './EventList.js';
 
+const OPEN_EVENT = 'outpost:open-notifications';
+/** Open the inbox from anywhere, on its "All" tab. */
+export const openNotifications = () => window.dispatchEvent(new Event(OPEN_EVENT));
 const UNREAD_EVENT = 'outpost:events-unread';
 
 /** Unread (important) event count, polled while the tab is visible and shared between bells. */
@@ -34,6 +37,12 @@ function useUnread(): [number, (n: number) => void] {
 export function NotificationBell({ compact = false }: { compact?: boolean }) {
   const [unread, setUnread] = useUnread();
   const [open, setOpen] = useState(false);
+  const [initialTab, setInitialTab] = useState<'important' | 'all'>('important');
+  useEffect(() => {
+    const show = () => { setInitialTab('all'); setOpen(true); };
+    window.addEventListener(OPEN_EVENT, show);
+    return () => window.removeEventListener(OPEN_EVENT, show);
+  }, []);
   const button = useRef<HTMLButtonElement>(null);
   const label = unread ? `${t('Notifications')} (${unread} ${t('unread')})` : t('Notifications');
   return (
@@ -41,14 +50,14 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
       <button
         ref={button}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { setInitialTab('important'); setOpen((o) => !o); }}
         title={label}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`state-layer relative rounded-full p-2 ${open ? 'text-accent-400' : 'text-ink-300'}`}
+        className={`state-layer relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${open ? 'text-accent-400' : 'text-ink-300'}`}
       >
-        <svg viewBox="0 0 24 24" className={compact ? 'h-5 w-5' : 'h-[18px] w-[18px]'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className={compact ? 'h-5 w-5' : 'h-[18px] w-[18px]'} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unread > 0 && (
@@ -58,15 +67,15 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
         )}
       </button>
       {createPortal(
-        <AnimatePresence>{open && <Inbox anchor={button.current} onClose={() => setOpen(false)} onUnread={setUnread} />}</AnimatePresence>,
+        <AnimatePresence>{open && <Inbox initialTab={initialTab} anchor={button.current} onClose={() => setOpen(false)} onUnread={setUnread} />}</AnimatePresence>,
         document.body,
       )}
     </>
   );
 }
 
-function Inbox({ anchor, onClose, onUnread }: { anchor: HTMLElement | null; onClose: () => void; onUnread: (n: number) => void }) {
-  const [tab, setTab] = useState<'important' | 'all'>('important');
+function Inbox({ initialTab, anchor, onClose, onUnread }: { initialTab: 'important' | 'all'; anchor: HTMLElement | null; onClose: () => void; onUnread: (n: number) => void }) {
+  const [tab, setTab] = useState<'important' | 'all'>(initialTab);
   const [events, setEvents] = useState<PanelEvent[] | null>(null);
   // What was unread when the inbox opened stays highlighted while it's open.
   const [readBefore, setReadBefore] = useState<number | null>(null);

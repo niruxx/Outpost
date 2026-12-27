@@ -95,7 +95,7 @@ export function assertJar(file: string) {
 
 async function needJava(mcVersion: string): Promise<string> {
   const pick = await pickRuntime(mcVersion);
-  if (!pick.path) throw new Error(`The installer needs Java — install it under Configuration → Java runtimes. ${pick.note ?? ''}`.trim());
+  if (!pick.path) throw new Error(`The installer needs Java — install it under Settings → Java runtimes. ${pick.note ?? ''}`.trim());
   return pick.path;
 }
 

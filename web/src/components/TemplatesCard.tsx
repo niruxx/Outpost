@@ -6,7 +6,7 @@ import { useToast } from './Toast.js';
 import { useConfirm } from './ConfirmDialog.js';
 import type { TemplateSummary } from './CreateFromTemplateModal.js';
 
-/** Configuration → Server templates: the library everyone can create from; admins import and delete. */
+/** Settings → Server templates: the library everyone can create from; admins import and delete. */
 export function TemplatesCard({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
   const confirm = useConfirm();

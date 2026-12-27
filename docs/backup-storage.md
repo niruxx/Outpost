@@ -45,7 +45,7 @@ Uncheck copying to switch without transferring history. Old files remain in the 
 
 ## Environment exports and instance deletion
 
-In **Configuration → Backups & data → Environment export**, choose all instances or a subset, then choose which contents to include. The panel database, instance files, existing snapshots, World Rewind restore points, and host support files can be selected independently. A files-only ZIP can be extracted for manual recovery. Environment import requires a ZIP with the panel database and replaces the current environment with the data in the ZIP.
+In **Settings → Backups & data → Environment export**, choose all instances or a subset, then choose which contents to include. The panel database, instance files, existing snapshots, World Rewind restore points, and host support files can be selected independently. A files-only ZIP can be extracted for manual recovery. Environment import requires a ZIP with the panel database and replaces the current environment with the data in the ZIP.
 
 The ZIP streams into the browser’s download manager as Outpost reads and compresses files. Outpost prepares a consistent temporary database copy when selected. The operation queue shows the export stage and outcome. Export covers regular files in the selected locations. Back up any symlinked content from its own location.
 

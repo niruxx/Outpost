@@ -90,7 +90,7 @@ export function HostMetricsPage() {
   return (
     <HostLayout
       action={
-        <Select className="w-auto" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Range">
+        <Select className="!w-auto" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Range">
           {RANGES.map(([id, label]) => (
             <option key={id} value={id}>
               {label}
@@ -135,7 +135,7 @@ export function HostMetricsPage() {
           <Card className="p-5">
             <CardTitle
               action={
-                <Select className="w-auto" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort services">
+                <Select className="!w-auto" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort services">
                   <option value="cpu">By CPU</option>
                   <option value="mem">By memory</option>
                   <option value="io">By disk I/O</option>

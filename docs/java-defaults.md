@@ -1,6 +1,6 @@
 # Linux system Java defaults
 
-Under **Configuration → Default Java environment**, Outpost detects the local distro family and lists Java runtimes already registered with its system selector:
+Under **Settings → Default Java environment**, Outpost detects the local distro family and lists Java runtimes already registered with its system selector:
 
 | Family | Read installed environments | Set the selected default |
 | --- | --- | --- |

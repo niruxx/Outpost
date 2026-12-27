@@ -237,7 +237,7 @@ Some dedicated servers only ship for Windows (Call of Duty: Black Ops III, and m
 
 Minecraft versions need different Java releases (1.16 and older: Java 8 · 1.17: 16 · 1.18–1.20.4: 17 · 1.20.5+: 21 · newer: what Mojang's metadata says).
 
-- **Configuration → Java runtimes** lists every Java on the host and installs Eclipse Temurin in one click. Downloaded runtimes go in `data/runtimes/<version>`.
+- **Settings → Java runtimes** lists every Java on the host and installs Eclipse Temurin in one click. Downloaded runtimes go in `data/runtimes/<version>`.
 - Each Java instance automatically starts with the version its Minecraft version needs. To pin one, use **Configuration → Launch → Java version** on the instance.
 - If the right Java isn't installed, the console says so and Outpost uses the closest newer one (never a newer one for Java 8 versions).
 
@@ -257,7 +257,7 @@ Minecraft versions need different Java releases (1.16 and older: Java 8 · 1.17:
 - **Console log history** (instance → Console → **Log history**):
   - Every line is saved to `data/console-logs/<instance>/<date>.log`, and past days are gzipped.
   - Search, download or delete a day's log.
-  - Retention defaults to 30 days and is set under Configuration → Console logs.
+  - Retention defaults to 30 days and is set under Settings → Console logs.
 
 </details>
 
@@ -285,19 +285,19 @@ Pick the server software when creating a Java instance:
 <summary><h3>📂 SFTP, ☁️ off-site backups &amp; 🗄️ databases</h3></summary>
 
 **SFTP**
-- An admin switches it on under Configuration → SFTP (default port 2022).
+- An admin switches it on under Settings → SFTP (default port 2022).
 - Each user sets their own **SFTP password**, which is separate from the panel password so SFTP can't sidestep 2FA. SSH keys work too.
 - The login name is `<user>.<first 8 characters of the instance id>`; each instance's File Management page shows it.
 - A login only reaches that one instance's folder, with the same rights as in the panel ("View files" = read-only, "Edit files" = read/write). Logins and changes go to the audit log.
 
 **Off-site backups**
-- Configuration → Off-site backups adds destinations: AWS S3, Backblaze B2, Wasabi, Cloudflare R2, any S3-compatible storage, or another machine over SFTP.
+- Settings → Off-site backups adds destinations: AWS S3, Backblaze B2, Wasabi, Cloudflare R2, any S3-compatible storage, or another machine over SFTP.
 - Every new snapshot (manual or scheduled) is copied to them. Large snapshots upload in parts.
 - Each destination keeps the newest N copies per instance.
 - On an instance's Backups tab, each snapshot shows where it's been copied. **Off-site copies** brings one back, ready to restore.
 
 **Per-server databases**
-- An admin adds a MySQL/MariaDB **database host** under Configuration → Databases. Use an account with `ALL PRIVILEGES … WITH GRANT OPTION`.
+- An admin adds a MySQL/MariaDB **database host** under Settings → Databases. Use an account with `ALL PRIVILEGES … WITH GRANT OPTION`.
 - On an instance's Configuration page, anyone with "Edit configuration" can create databases for its plugins.
 - Each database gets its own user that can only reach it. Outpost shows the host, user, password and JDBC URL, and can rotate the password.
 - Deleting the database (or the instance) drops it and its user.
@@ -316,7 +316,7 @@ Pick the server software when creating a Java instance:
   - On Linux, CPU, memory and processes are enforced by the kernel. The instance runs inside a systemd scope wrapped around its sandbox. This needs Outpost running as a systemd service with lingering on (install.sh sets that up), or as root.
   - Disk usage is checked every few minutes. Going over warns in the console and by webhook ("Disk limit reached"), blocks starts, uploads, editor saves and SFTP writes, and can also stop the server.
 
-**API keys** (Configuration → API keys)
+**API keys** (Settings → API keys)
 - Personal keys for scripts, bots and Discord integrations: `Authorization: Bearer opk_…`.
 - A key acts as its owner, with the same role and instance permissions. It can be read-only and can expire.
 - Only a hash is stored, so the key is shown once.
@@ -333,7 +333,7 @@ Pick the server software when creating a Java instance:
   - the config files you tick (text only, 256 KB each)
 
   Passwords, tokens, Steam logins and secret-looking config values are stripped.
-- **Import** template files under Configuration → Server templates. Create from them with **New instance → From a template**.
+- **Import** template files under Settings → Server templates. Create from them with **New instance → From a template**.
 - Templates can declare **variables** (`{{MOTD}}`, `{{MAX_PLAYERS}}`…), which are asked for when creating and filled into arguments, environment and files. Built-ins like `{{PORT}}` still resolve at launch.
 - Account limits still apply when creating from a template: platforms, memory, number of instances, and custom processes being admin-only.
 - **Public status page** (instance → Configuration): an unguessable link (`/status/<id>`) that shows, with no sign-in:
@@ -467,7 +467,7 @@ Each user also has an **Instance creation** policy (Users → Edit), either the 
 <details>
 <summary><h3>🛡️ Security &amp; isolation</h3></summary>
 
-Every instance is kept to its own folder — on by default, managed under **Configuration → Security**:
+Every instance is kept to its own folder — on by default, managed under **Settings → Security**:
 
 | Layer | What it stops |
 |---|---|
@@ -527,7 +527,7 @@ In an instance's **Configuration → General → Automatic restart**:
 
 **🛑 Suspension** — in an instance's **Configuration** (admin): pick a reason and an optional note. The instance stops (gracefully, or killed immediately), can't be started, and its users see a *suspended* screen with the reason — in the panel and the API alike. Admins keep full access.
 
-**🌐 Nodes** — under **Configuration → Nodes** every panel shows its *node key*. Add another Outpost host by URL + key, then transfer a stopped instance from its **Configuration** page; its files and settings stream across. Keep a stopped copy or remove the original afterwards.
+**🌐 Nodes** — under **Settings → Nodes** every panel shows its *node key*. Add another Outpost host by URL + key, then transfer a stopped instance from its **Configuration** page; its files and settings stream across. Keep a stopped copy or remove the original afterwards.
 
 > [!NOTE]
 > Transfers move instances between hosts — they aren't automatic failover. Use HTTPS or a private network between nodes, since instance files travel over that connection.
@@ -574,7 +574,7 @@ SteamCMD downloads itself once, automatically. On Linux it's 32-bit and needs:
 
 `install.sh` also installs ICU (`libicu-dev` / `libicu` / `icu`), which CS2's CounterStrikeSharp plugins need.
 
-- **Source of SteamCMD** — **Configuration → SteamCMD** (admin): Valve's official archive (default), a mirror URL, a local archive, or an existing install folder.
+- **Source of SteamCMD** — **Settings → SteamCMD** (admin): Valve's official archive (default), a mirror URL, a local archive, or an existing install folder.
 - **Per-instance options** — a *Steam login* (default `anonymous`; owned-license games need `username password`, Steam Guard prompts aren't supported) and *extra steamcmd flags*.
 - **Ownership check** — before every start on Linux, Outpost warns in the console if files in the instance belong to another user (usually left by running something with `sudo`) and prints the `chown` that fixes it. Servers can't write to such files — CS2 plugins, for one, fail with *Permission denied*.
 
@@ -724,9 +724,9 @@ Manual: `git pull && npm run setup && npm run build`, then restart (`pm2 restart
 
 Everything — database, instances, snapshots — lives in **`server/data/`** (or `OUTPOST_DATA_DIR`).
 
-- 📤 **Export / 📥 import** — **Configuration → Environment backup & restore** (admin). Import replaces the whole install; your current data is renamed to `server/data-pre-import-<timestamp>/`, not deleted. Sign in afterwards with an admin from the *imported* backup.
+- 📤 **Export / 📥 import** — **Settings → Environment backup & restore** (admin). Import replaces the whole install; your current data is renamed to `server/data-pre-import-<timestamp>/`, not deleted. Sign in afterwards with an admin from the *imported* backup.
 - 📦 **Move it out of the repo** (recommended for production) — set `OUTPOST_DATA_DIR=/var/lib/outpost` in your service definition.
-- 🧹 **Start fresh** — **Configuration → Danger zone → Delete everything & start fresh** (three confirmations; old data is kept as `data-pre-reset-…`). By hand: stop Outpost and empty `server/data/`.
+- 🧹 **Start fresh** — **Settings → Danger zone → Delete everything & start fresh** (three confirmations; old data is kept as `data-pre-reset-…`). By hand: stop Outpost and empty `server/data/`.
 
 Importing across operating systems doesn't convert platform binaries (e.g. `bedrock_server.exe`) — use the instance's **Update** page afterwards.
 </details>
@@ -878,7 +878,7 @@ Features other game panels (Pterodactyl, AMP, Crafty, PufferPanel) have that Out
 
 Advanced host storage includes software RAID, PV extent migration, LUKS2 keyslot/crypttab management, supported encrypted ext4 shrinking, SMART self-tests and disk erasure. See [supported workflows and limitations](docs/expert-storage.md).
 
-Optional [ClamAV malware protection](docs/antivirus.md) adds upload-time scanning, live mod/plugin-folder monitoring, private blocked-upload quarantine, manual and scheduled instance scans, signature readiness checks and security holds. Configure it under **Configuration → Operations → Antivirus** after installing ClamAV on the host.
+Optional [ClamAV malware protection](docs/antivirus.md) adds upload-time scanning, live mod/plugin-folder monitoring, private blocked-upload quarantine, manual and scheduled instance scans, signature readiness checks and security holds. Configure it under **Settings → Operations → Antivirus** after installing ClamAV on the host.
 
 [World Health](docs/world-health.md) checks Minecraft Java region/NBT storage and Terraria world-file envelopes, with clickable findings and backup-first recovery actions where a safe local repair is available.
 
@@ -886,7 +886,7 @@ Optional [ClamAV malware protection](docs/antivirus.md) adds upload-time scannin
 
 [Game workflows and reliability](docs/game-reliability-workflows.md) covers Minecraft sleep/wake, port bundles, managed mod update plans, staging/promotion, world import checks, configuration profiles, moderation, tournament records, optional spark/FastDL/Discord integrations, health alerts, maintenance, deduplicated/verified backups and troubleshooting exports.
 
-[Fleet, integrations and extensibility](docs/fleet-integrations.md) covers reviewed SSH host enrollment, capacity reservations, verified fenced recovery, WHMCS billing lifecycle integration, the versioned extension SDK and signed community catalogs. These controls are under Configuration → Operations; deployment prerequisites and recovery limits are documented in the guide.
+[Fleet, integrations and extensibility](docs/fleet-integrations.md) covers reviewed SSH host enrollment, capacity reservations, verified fenced recovery, WHMCS billing lifecycle integration, the versioned extension SDK and signed community catalogs. These controls are under Settings → Operations; deployment prerequisites and recovery limits are documented in the guide.
 
 [Game compatibility matrix](docs/game-capability-matrix.md) publishes recorded checks by game, fixture version/loader and host OS. The panel’s Compatibility page and per-instance Capabilities tab explain unavailable controls and setup requirements. Fixture/browser coverage is kept separate from live game-build certification.
 

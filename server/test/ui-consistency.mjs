@@ -50,7 +50,7 @@ try {
   await runBrowser(`http://127.0.0.1:${http.address().port}`,async({navigate,text,click,evaluate,until,viewport,pressKey,captureScreenshot})=>{
     await navigate('/controls');await text('Open long dialog');
     await click('Action');assert.equal(await evaluate("document.querySelector('#submits').textContent"),'Submits: 0','Ordinary buttons do not submit enclosing forms');await click('Save');await text('Submits: 1');
-    for(const [theme,mode] of [['outpost','dark'],['outpost','light'],['classic'],['minecraft'],['xp'],['vista'],['aero']]){
+    for(const [theme,mode] of [['signal','dark'],['signal','light'],['outpost','dark'],['outpost','light'],['classic'],['minecraft'],['xp'],['vista'],['aero']]){
       await evaluate(`setTheme(${JSON.stringify(theme)},${JSON.stringify(mode??'dark')})`);
       for(const width of [320,390,768,1440]){
         await viewport(width,900);assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),`Controls fit ${theme}/${mode}/${width}`);
@@ -69,15 +69,15 @@ try {
     await evaluate("setTheme('outpost','dark')");await captureScreenshot(path.join(artifacts,'controls-mobile.png'));
     await navigate('/jobs');await text('Job center');await viewport(320,844);
     assert(await evaluate(`[...document.querySelectorAll('.ui-topbar button,.ui-topbar a')].filter(e=>e.getClientRects().length).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})`),'All header controls visible at 320px');
-    await evaluate(`(()=>{const b=document.querySelector('button[aria-label="Main menu"]');b.focus();b.click()})()`);await until(()=>evaluate(`!!document.querySelector('[aria-label="Main navigation"][aria-modal=true]')`),'Mobile menu open');
+    await evaluate(`(()=>{const b=document.querySelector('button[aria-label="More"]');b.focus();b.click()})()`);await until(()=>evaluate(`!!document.querySelector('[aria-label="Main navigation"][aria-modal=true]')`),'Mobile menu open');
     for(let i=0;i<12;i++){await pressKey('Tab');assert(await evaluate(`document.querySelector('[aria-label="Main navigation"]').contains(document.activeElement)`),'Mobile menu traps focus');}
-    await pressKey('Escape');await until(()=>evaluate(`document.querySelector('[aria-label="Main navigation"]').parentElement.inert`),'Closed navigation is inert');assert.equal(await evaluate('document.activeElement.getAttribute("aria-label")'),'Main menu');
-    await evaluate(`document.querySelector('button[aria-label="Main menu"]').click()`);
+    await pressKey('Escape');await until(()=>evaluate(`document.querySelector('[aria-label="Main navigation"]').parentElement.inert`),'Closed navigation is inert');assert.equal(await evaluate('document.activeElement.getAttribute("aria-label")'),'More');
+    await evaluate(`document.querySelector('button[aria-label="More"]').click()`);
     await evaluate(`(()=>{const b=document.querySelector('button[aria-label="Outpost apps"]');b.focus();b.click()})()`);
     await until(()=>evaluate(`document.querySelector('.ui-popover')?.contains(document.activeElement)&&document.querySelector('[aria-label="Main navigation"]').parentElement.inert`),'Opening another header surface closes the drawer and moves focus');
     await pressKey('Escape');await until(()=>evaluate(`!document.querySelector('.ui-popover')`),'App launcher closes');assert.equal(await evaluate('document.activeElement.getAttribute("aria-label")'),'Outpost apps');
-    await evaluate(`document.querySelector('button[aria-label="Main menu"]').click()`);await viewport(1024,900);await until(()=>evaluate(`!document.querySelector('.ui-sheet').inert&&!document.querySelector('[aria-label="Main navigation"][aria-modal=true]')`),'Desktop resize releases mobile focus lock');
+    await evaluate(`document.querySelector('button[aria-label="More"]').click()`);await viewport(1024,900);await until(()=>evaluate(`!document.querySelector('.ui-sheet').inert&&!document.querySelector('[aria-label="Main navigation"][aria-modal=true]')`),'Desktop resize releases mobile focus lock');
     await viewport(390,844);await captureScreenshot(path.join(artifacts,'navigation-mobile.png'));
   },{artifactDirectory:artifacts});
-  console.log('UI consistency: seven theme/palette variants at four widths, control baselines, dropdown contrast pairs, long dialogs, confirmation wrapping, safe button defaults and mobile navigation focus/resize passed.');
+  console.log('UI consistency: nine theme/palette variants at four widths, control baselines, dropdown contrast pairs, long dialogs, confirmation wrapping, safe button defaults and mobile navigation focus/resize passed.');
 }finally{if(http){http.closeAllConnections();await new Promise(r=>http.close(r));}await fs.rm(temp,{recursive:true,force:true});}

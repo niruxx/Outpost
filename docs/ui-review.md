@@ -1,6 +1,6 @@
 # UI consistency review
 
-The review covers the shared control system and its use in instance pages, host management, jobs, player/mod management and the operations queue. It preserves the six theme styles while giving controls consistent dimensions, wrapping and interaction rules.
+The review covers the shared control system and its use in instance pages, host management, jobs, player/mod management and the operations queue. It preserves every theme style while giving controls consistent dimensions, wrapping and interaction rules.
 
 ## Fixed findings
 
@@ -14,7 +14,7 @@ The review covers the shared control system and its use in instance pages, host 
 
 ## Verification
 
-Run `npm run test:ui` with Chrome/Chromium available, using `OUTPOST_TEST_BROWSER` to specify its executable when needed. The suite exercises real shared React controls, the production navigation shell and delayed API/socket fixtures. It checks seven theme/palette variants (including Outpost light/dark), 320/390/768/1440px widths, long content, control dimensions, dropdown foreground/background pairs, form behavior, dialogs, focus return, menu resizing and an intentionally stalled font stylesheet.
+Run `npm run test:ui` with Chrome/Chromium available, using `OUTPOST_TEST_BROWSER` to specify its executable when needed. The suite exercises real shared React controls, the production navigation shell and delayed API/socket fixtures. It checks nine theme/palette variants (including Signal and Nightfall light/dark), 320/390/768/1440px widths, long content, control dimensions, dropdown foreground/background pairs, form behavior, dialogs, focus return, menu resizing and an intentionally stalled font stylesheet.
 
 The existing instance, operations queue, workspace, game-capability and release-resilience checks provide additional coverage for real pages, permissions, repeated navigation, reconnects and uploads. Screenshots and failure diagnostics are retained under `artifacts/ui-consistency/`, `artifacts/page-layout-review/` and the existing test artifact folders.
 

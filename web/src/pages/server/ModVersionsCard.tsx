@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../api/client.js';
 import type { InstalledPlugin } from '../../api/types.js';
-import { Button, Card, ErrorText, Input } from '../../components/ui.js';
+import { Button, Card, ErrorText, Input, Select } from '../../components/ui.js';
 import { useServerDetail } from './ServerContext.js';
 
 export function ModVersionsCard() {
@@ -47,13 +47,13 @@ export function ModVersionsCard() {
     <h2 className="font-medium text-ink-100">Mod versions</h2>
     <p className="text-sm text-ink-400">Upgrade or downgrade an installed mod. Choose its project and a version compatible with Minecraft {server?.version}. Create a backup before changing versions.</p>
     <label className="block text-sm">Installed mod
-      <select className="ui-input w-full" value={file} onChange={e => setFile(e.target.value)}><option value="">Choose a mod</option>{mods.map(m => <option key={m.fileName} value={m.fileName}>{m.displayName}</option>)}</select>
+      <Select  value={file} onChange={e => setFile(e.target.value)}><option value="">Choose a mod</option>{mods.map(m => <option key={m.fileName} value={m.fileName}>{m.displayName}</option>)}</Select>
     </label>
-    <select aria-label="Mod source" className="ui-input w-full" value={source} onChange={e => { setSource(e.target.value); reset(); }}><option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option></select>
+    <Select aria-label="Mod source"  value={source} onChange={e => { setSource(e.target.value); reset(); }}><option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option></Select>
     <Input aria-label="Mod project" value={project} onChange={e => { setProject(e.target.value); reset(); }} placeholder={source === 'curseforge' ? 'CurseForge mod project link or ID' : 'Modrinth project slug (for example, fabric-api)'} />
     <Button disabled={busy || !project.trim()} onClick={() => act('lookup')}>Find versions</Button>
     {versions.length > 0 && <>
-      <select aria-label="Mod version" className="ui-input w-full" value={version} onChange={e => setVersion(e.target.value)}>{versions.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+      <Select aria-label="Mod version"  value={version} onChange={e => setVersion(e.target.value)}>{versions.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</Select>
       <Button disabled={busy || !file || !version} onClick={() => act('review')}>Review dependencies</Button>
     </>}
     {dependencies && <div className="space-y-2 text-sm">

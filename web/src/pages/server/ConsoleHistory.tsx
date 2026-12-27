@@ -128,7 +128,7 @@ export function ConsoleHistory({ serverId, open, onClose, canDelete }: { serverI
               <p className="text-slate-500">{query ? 'Nothing matches.' : 'Empty.'}</p>
             )}
           </div>
-          <p className="text-xs text-ink-500">Logs are kept {retention === 0 ? 'forever' : `for ${retention} days`} (Configuration → Console logs). Past days are compressed.</p>
+          <p className="text-xs text-ink-500">Logs are kept {retention === 0 ? 'forever' : `for ${retention} days`} (Settings → Console logs). Past days are compressed.</p>
         </div>
       )}
     </Modal>

@@ -279,7 +279,7 @@ export async function buildLaunch(server: ServerRecord): Promise<LaunchPlan> {
     if (!javaPath) {
       throw new HttpError(
         400,
-        'No Java runtime was found on this machine. Install one under Configuration → Java runtimes (one click), or install a Java Runtime Environment and put `java` on PATH.'
+        'No Java runtime was found on this machine. Install one under Settings → Java runtimes (one click), or install a Java Runtime Environment and put `java` on PATH.'
       );
     }
     // Forge/NeoForge 1.17+ launch from an argument file (`@libraries/…/unix_args.txt`), not a jar.

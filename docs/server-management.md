@@ -202,7 +202,7 @@ a persistent Steam ID across restarts.
 
 ## Choosing a backup
 
-In **Configuration → Backups & data**, choose **Environment export** to stream a ZIP
+In **Settings → Backups & data**, choose **Environment export** to stream a ZIP
 to your browser. Choose all or selected instances and pick the panel database,
 game files, snapshots, world restore points, and host support files independently.
 Use **Single instance backup** to open a specific instance’s **Backups** page.

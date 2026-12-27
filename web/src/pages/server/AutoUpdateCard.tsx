@@ -153,7 +153,7 @@ export function AutoUpdateCard() {
                 </Button>
               </div>
             )}
-            <p className="mt-3 text-xs text-ink-500">Webhook alerts for “Update available / applied / failed” can be turned on under Configuration → Notifications.</p>
+            <p className="mt-3 text-xs text-ink-500">Webhook alerts for “Update available / applied / failed” can be turned on under Settings → Notifications.</p>
           </>
         )}
       </Card>

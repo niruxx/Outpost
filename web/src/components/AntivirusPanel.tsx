@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../state/AuthContext.js';
 import { setVisibleInterval } from '../lib/perf.js';
-import { Badge, Button, Card, CardTitle, ErrorText, Field, Input, Notice, ProgressBar } from './ui.js';
+import { Badge, Button, Card, CardTitle, ErrorText, Field, Input, Notice, ProgressBar, Select } from './ui.js';
 import { useConfirm } from './ConfirmDialog.js';
 import { useToast } from './Toast.js';
 interface Config { enabled: boolean; executable: string; updater: string; database: string; stopOnDetection: boolean; realtime: boolean; maxFileSizeMiB: number; maxScanSizeMiB: number }
@@ -88,7 +88,7 @@ export function AntivirusPanel({ serverId }: { serverId?: string }) {
     </>}
     <Notice tone="info">No scanner catches every malicious plugin or script. Live monitoring detects mod-folder changes after a write; it cannot prevent an external tool or game from loading a file first. OS-level on-access prevention is separate. Full scans cover instance folders and skip symlinks and external mounts.</Notice>
   </Card>
-    {admin && <Card className="space-y-4 p-5"><CardTitle>Instance scans and schedules</CardTitle>{!serverId && <Field label="Instance"><select className="ui-input w-full rounded-lg border border-surface-500 px-3 py-2" value={selected} onChange={e => setSelected(e.target.value)}><option value="">Choose instance</option>{servers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
+    {admin && <Card className="space-y-4 p-5"><CardTitle>Instance scans and schedules</CardTitle>{!serverId && <Field label="Instance"><Select className="ui-input w-full rounded-lg border border-surface-500 px-3 py-2" value={selected} onChange={e => setSelected(e.target.value)}><option value="">Choose instance</option>{servers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
       <div className="flex flex-wrap gap-2"><Button disabled={!!busy || !selected || excluded || active} onClick={() => void run('scan', async () => { await api.post(`/antivirus/scan/${selected}`); toast.success('Instance scan queued'); })}>Scan instance now</Button><Button disabled={!!busy || !active} onClick={() => void run('cancel', async () => { await api.post(`/antivirus/cancel/${selected}`); })}>Cancel scan</Button></div>
       <Field label="Cron schedule (minute hour day month weekday)"><Input value={expression} onChange={e => setExpression(e.target.value)} placeholder="0 3 * * *" /></Field><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={scheduled} onChange={e => setScheduled(e.target.checked)} />Enable scheduled scans</label><p className="text-xs text-ink-400">Runs in host time: {data?.timezone ?? 'server local timezone'}. Default: daily at 03:00. Scan one instance at a time; uploads may wait behind a full scan. Clean results do not describe files modified after the scan.</p><Button disabled={!!busy || !selected} onClick={() => void run('schedule', async () => { await api.put(`/antivirus/schedule/${selected}`, { expression, enabled: scheduled }); toast.success('Scan schedule saved'); })}>Save scan schedule</Button>
     </Card>}

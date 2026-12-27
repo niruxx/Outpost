@@ -49,7 +49,7 @@ remoteHostRouter.all(
       throw new HttpError(502, `Couldn’t reach ${node.name}: ${err instanceof Error ? err.message : String(err)}`);
     }
     // A 401 from the node means the node key was rejected; passed through it would sign the browser out.
-    if (upstream.status === 401) throw new HttpError(502, `${node.name} rejected this panel’s node key — re-add the node under Configuration → Operations`);
+    if (upstream.status === 401) throw new HttpError(502, `${node.name} rejected this panel’s node key — re-add the node under Settings → Operations`);
     if (hasBody) logAudit(req.auth!.sub, req.auth!.username, 'host.remote', undefined, `${node.name}: ${req.method} ${sub} → ${upstream.status}`);
     res.status(upstream.status);
     for (const h of ['content-type', 'content-disposition', 'content-length', 'cache-control']) {

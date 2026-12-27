@@ -85,7 +85,7 @@ export function UsersPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
+      <div className="ui-page">
         <PageHeader
           title="Users"
           subtitle="Manage panel accounts and per-instance access."

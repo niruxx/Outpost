@@ -15,7 +15,7 @@ interface DbHost {
   databases: number;
 }
 
-/** Configuration → Databases (admins): MySQL/MariaDB servers instances can create databases on. */
+/** Settings → Databases (admins): MySQL/MariaDB servers instances can create databases on. */
 export function DbHostsCard() {
   const toast = useToast();
   const confirm = useConfirm();

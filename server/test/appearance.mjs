@@ -41,7 +41,8 @@ try {
     app.get('/api/servers', (_q, r) => r.json({ servers: [] }));
     app.use('/api', (_q, r) => r.status(503).json({ error: 'Outside fixture scope' }));
     app.use(express.static(path.resolve('web/dist'))); app.get('*', (_q, r) => r.sendFile(path.resolve('web/dist/index.html')));
-    await runBrowser(origin, async ({ navigate, text, evaluate, until, emulateReducedMotion, captureScreenshot }) => {
+    await runBrowser(origin, async ({ navigate, text, evaluate, until, viewport, emulateReducedMotion, captureScreenshot }) => {
+      await viewport(1280, 900); // Below 1024px, Settings opens on its list of sections instead.
       await emulateReducedMotion(false);
       await navigate('/configuration'); await text('Background animation');
       assert.equal(await evaluate("document.querySelectorAll('input[name=\"wallpaper-style\"]').length"), 7);

@@ -34,7 +34,7 @@ const NEEDED_BY: Record<number, string> = {
   25: 'Minecraft 26.1 and newer',
 };
 
-/** Configuration → Java runtimes: what's on the host, and one-click Temurin installs. */
+/** Settings → Java runtimes: what's on the host, and one-click Temurin installs. */
 export function JavaRuntimesCard() {
   const toast = useToast();
   const confirm = useConfirm();

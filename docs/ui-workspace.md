@@ -8,7 +8,7 @@ Open **Dashboard** in the workspace sidebar. **Customize dashboard** lets you sh
 
 On **Instances**, expand **Saved views, sorting, groups and columns**. Filter by name, status, category, game, owner and personal tag; sort by name, port or status; group by game, host, owner or first tag. Choose status, CPU, memory, player and uptime columns in list mode. Save named views to your account or copy a view link, including its layout and filters. A shared URL grants no access: the recipient sees their own authorized instances. Tags belong to each account, so tag filters use the recipient's own tags.
 
-The instance list is local to the host in the URL; host grouping labels that host. Fleet operations across linked hosts are in **Configuration → Operations → Fleet bulk actions**.
+The instance list is local to the host in the URL; host grouping labels that host. Fleet operations across linked hosts are in **Settings → Operations → Fleet bulk actions**.
 
 ## Instance overview and console
 

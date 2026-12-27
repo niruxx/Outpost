@@ -338,7 +338,7 @@ export function SettingsTab() {
 
   return (
     <>
-      <SectionedLayout layoutId="instance-settings-sections" sections={sections} />
+      <SectionedLayout sections={sections} />
       <UnsavedBar
         dirty={dirty}
         saving={saving}

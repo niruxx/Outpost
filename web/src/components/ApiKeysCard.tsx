@@ -18,7 +18,7 @@ interface ApiKey {
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');
 
-/** Configuration → API keys: personal keys for scripts, bots and integrations. */
+/** Settings → API keys: personal keys for scripts, bots and integrations. */
 export function ApiKeysCard({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
   const confirm = useConfirm();

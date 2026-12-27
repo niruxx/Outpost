@@ -54,7 +54,7 @@ export function IsolationCard() {
             the panel's own data are hidden from it. Its environment carries no panel secrets.
           </p>
           {isAdmin && sandbox && !sandbox.available && <Notice tone="warning">{sandbox.reason}</Notice>}
-          {isAdmin && sandbox?.available && !sandbox.enabled && <Notice tone="warning">Sandboxing is turned off for the whole panel (Configuration → Security).</Notice>}
+          {isAdmin && sandbox?.available && !sandbox.enabled && <Notice tone="warning">Sandboxing is turned off for the whole panel (Settings → Security).</Notice>}
           {isAdmin && sandbox?.available && (
             <label className="flex items-center gap-2 text-sm text-ink-300">
               <input type="checkbox" checked={optedOut} onChange={(e) => setIsolation(e.target.checked ? 'off' : 'inherit')} />

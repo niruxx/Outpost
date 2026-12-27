@@ -5,7 +5,7 @@ import { api, ApiError } from '../api/client.js';
 import type { ServerRecord } from '../api/types.js';
 import { isProxyLoader } from '../api/types.js';
 import { useAuth } from '../state/AuthContext.js';
-import { THEMES, saveColorMode, saveTheme } from '../lib/theme.js';
+import { DEFAULT_THEME, THEMES, saveColorMode, saveTheme, hasColorModes, storedTheme } from '../lib/theme.js';
 import { t } from '../i18n/index.js';
 import { useToast } from './Toast.js';
 import { Icon, type IconName } from './icons.js';
@@ -137,7 +137,8 @@ export function CommandPalette() {
     const list: Command[] = [];
 
     const pages: [boolean, string, IconName, string, string?][] = [
-      [true, 'Instances', 'instances', '/', 'home dashboard servers'],
+      [true, 'Overview', 'home', '/', 'home host metrics servers events'],
+      [true, 'Instances', 'instances', '/instances', 'servers list'],
       [true, 'Dashboard', 'grid', '/dashboard', 'widgets customize health players backups'],
       [true, 'Extensions', 'plugin', '/extensions', 'plugin SDK custom pages'],
       [true, 'Game compatibility', 'checklist', '/compatibility', 'capabilities version OS prerequisites tested matrix'],
@@ -148,7 +149,7 @@ export function CommandPalette() {
       [true, 'File Management', 'folder', '/files', 'files browser'],
       [admin || !!user.storagePermissions?.length, 'Storage', 'storage', '/storage', 'disks lvm raid luks'],
       [admin, 'Host Console', 'console', '/host-console', 'terminal shell ssh'],
-      [true, 'Configuration', 'configuration', '/configuration', 'settings preferences'],
+      [true, 'Settings', 'settings', '/configuration', 'configuration preferences'],
       [true, 'Operations', 'node', '/configuration/operations', 'fleet hosts allocations steam'],
       [admin, 'Users', 'users', '/users', 'accounts permissions'],
       [admin, 'Activity', 'eye', '/activity', 'who online users presence tracking actions'],
@@ -164,10 +165,10 @@ export function CommandPalette() {
         id: `settings:${section.id}`,
         group: 'Settings',
         label: section.label,
-        hint: 'Configuration',
+        hint: 'Settings',
         icon: section.icon,
         searchOnly: true,
-        run: go(`/configuration${section.id === CONFIGURATION_SECTIONS[0].id ? '' : `?section=${section.id}`}`),
+        run: go(`/configuration?section=${section.id}`),
       });
     }
 
@@ -229,9 +230,9 @@ export function CommandPalette() {
     }
     for (const mode of ['system', 'dark', 'light'] as const) {
       list.push({
-        id: `mode:${mode}`, group: 'Theme', label: `Color mode: ${mode === 'system' ? 'System' : mode === 'dark' ? 'Dark (Nightfall)' : 'Light (Daylight)'}`,
+        id: `mode:${mode}`, group: 'Theme', label: `Color mode: ${mode === 'system' ? 'System' : mode === 'dark' ? 'Dark' : 'Light'}`,
         icon: 'eye', keywords: 'appearance theme night day', searchOnly: true,
-        run: () => { saveTheme('outpost'); saveColorMode(mode); },
+        run: () => { if (!hasColorModes(storedTheme())) saveTheme(DEFAULT_THEME); saveColorMode(mode); },
       });
     }
     list.push({

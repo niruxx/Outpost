@@ -223,10 +223,10 @@ function Browser({ status }: { status: HostFilesStatus }) {
     </Notice>
   ) : (
     <Notice tone="info">
-      <span className="inline-flex items-center gap-2">
-        <Icon name="lock" className="h-4 w-4 shrink-0" />
-        Limited access — acting as <b>{status.serviceUser}</b>.{' '}
-        {status.admin.available ? 'Use Admin Mode in the top bar for files this account can’t reach.' : status.admin.reason}
+      <span className="flex items-start gap-2">
+        <Icon name="lock" className="mt-0.5 h-4 w-4 shrink-0" />
+        <span className="min-w-0">Limited access — acting as <b>{status.serviceUser}</b>.{' '}
+        {status.admin.available ? 'Use Admin Mode in the top bar for files this account can’t reach.' : status.admin.reason}</span>
       </span>
     </Notice>
   );

@@ -94,7 +94,7 @@ export function useLanguage() {
   return useContext(I18nContext);
 }
 
-/** A compact language menu (Configuration → Appearance, sign-in page). */
+/** A compact language menu (Settings → Appearance, sign-in page). */
 export function LanguageSelect({ className = '' }: { className?: string }) {
   const { locale, setLocale } = useLanguage();
   return (

@@ -153,13 +153,13 @@ try {
     await check('Repeated host-tab navigation keeps content visible', async () => {
       await viewport(1280, 900);
       await navigate('/host'); await text('release-host');
-      for (let cycle = 0; cycle < 4; cycle++) for (const [route, title, body] of cycle % 2 ? [...hosts].reverse() : hosts) { await link(route); await visible(title, 'main h1'); await visible(body); }
+      for (let cycle = 0; cycle < 4; cycle++) for (const [route, title, body] of cycle % 2 ? [...hosts].reverse() : hosts) { await link(route); await visible(title, 'main [aria-current=page]'); await visible(body); }
       for (let cycle = 0; cycle < 3; cycle++) {
         for (const [route] of hosts) await link(route);
-        await visible('Diagnostics', 'main h1'); await visible('Release fixture: diagnostics unavailable');
+        await visible('Diagnostics', 'main [aria-current=page]'); await visible('Release fixture: diagnostics unavailable');
       }
       await viewport(390, 844);
-      for (const [route, title, body] of hosts) { await link(route); await visible(title, 'main h1'); await visible(body); assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'), true, `mobile host overflow: ${route}`); }
+      for (const [route, title, body] of hosts) { await link(route); await visible(title, 'main [aria-current=page]'); await visible(body); assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'), true, `mobile host overflow: ${route}`); }
       await captureScreenshot(path.join(artifacts, 'host-tabs-mobile.png')); await viewport(1280, 900);
       return { desktopTransitions: 32, rapidTransitions: 24, mobileTransitions: 8, checks: ['nonzero dimensions', 'ancestor visibility/opacity', 'success and error content', 'mobile overflow'] };
     });

@@ -6,7 +6,7 @@ import { useConsoleSocket } from '../../hooks/useConsoleSocket.js';
 import { api, ApiError } from '../../api/client.js';
 import type { UpdateCheckResult } from '../../api/types.js';
 import { useToast } from '../../components/Toast.js';
-import { Badge, Button, Card, ErrorText, Spinner } from '../../components/ui.js';
+import { Badge, Button, Card, ErrorText, Spinner, Select } from '../../components/ui.js';
 import { AutoUpdateCard } from './AutoUpdateCard.js';
 
 const PRESERVED_BY_PLATFORM: Record<string, string[]> = {
@@ -119,10 +119,10 @@ export function UpdateTab() {
       {server.platform === 'java' && <Card className="space-y-3 p-5">
         <h2 className="font-medium text-ink-100">Server version</h2>
         <p className="text-sm text-ink-400">Installed: {server.loader} {server.version}. Select a newer or older Minecraft version, then apply below. Mods must support the selected Minecraft version. Downgrading an existing world can damage it; restore a matching backup when moving backwards.</p>
-        <select aria-label="Target Minecraft version" className="ui-input w-full" value={targetVersion} onChange={e => setTargetVersion(e.target.value)}>
+        <Select aria-label="Target Minecraft version"  value={targetVersion} onChange={e => setTargetVersion(e.target.value)}>
           <option value="">Current Minecraft version (latest server build)</option>
           {versions.map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
+        </Select>
       </Card>}
       <ModVersionsCard />
       <Card className="p-5">

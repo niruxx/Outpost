@@ -87,7 +87,7 @@ try {
   const allowed = await (await fetch(origin + '/api/workspace/jobs', { headers: { Authorization: `Bearer ${token(viewer)}` } })).json();
   assert(allowed.jobs.every(j => j.server_id === 'queue-a')); assert(!allowed.jobs.some(j => [hidden, hostOnly].includes(j.id))); jobs.finishJob(hidden); jobs.finishJob(hostOnly);
   await runBrowser(origin, async ({ navigate, text, click, until, evaluate, viewport, captureScreenshot }) => {
-    await viewport(1440, 1000); await navigate('/instances/queue-a/backups'); await text('Create snapshot'); await click('Create snapshot');
+    await viewport(1440, 1000); await navigate('/instances/queue-a/backups'); await text('Create ZIP backup'); await click('Create ZIP backup');
     await text('Writing fixture snapshot'); await text('35%');
     assert.equal(await evaluate(`document.querySelector('[aria-label="Operation queue"]').querySelectorAll('li').length`), 1, 'Request and server job merge into one entry');
     await navigate('/instances/queue-a/plugins'); await text('Installed mods'); await text('Writing fixture snapshot');
@@ -129,7 +129,7 @@ try {
     assert.equal(await evaluate(`document.querySelector('[aria-label="Operation queue"]').querySelectorAll('li').length`), 1);
     await click('Clear finished');
     // The registry must also work on plain HTTP hosts without crypto.randomUUID.
-    await navigate('/instances/queue-a/backups'); await text('Create snapshot'); await evaluate(`Object.defineProperty(crypto,'randomUUID',{value:undefined,configurable:true})`); await click('Create snapshot'); await text('Writing fixture snapshot'); releases.shift()(); await text('Completed · 100%');
+    await navigate('/instances/queue-a/backups'); await text('Create ZIP backup'); await evaluate(`Object.defineProperty(crypto,'randomUUID',{value:undefined,configurable:true})`); await click('Create ZIP backup'); await text('Writing fixture snapshot'); releases.shift()(); await text('Completed · 100%');
   }, { artifactDirectory: artifacts });
   console.log('Operation queue: request/job correlation, persistent background work, upload antivirus stages/blocking, snapshots, native download byte progress/disconnects, authorization, mobile positioning and HTTP UUID fallback passed.');
 } finally {

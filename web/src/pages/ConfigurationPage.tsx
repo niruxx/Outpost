@@ -2,13 +2,11 @@ import { SystemJavaDefaultCard } from '../components/SystemJavaDefaultCard.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import { SectionedLayout, type Section } from '../components/SectionedLayout.js';
 import type { IconName } from '../components/icons.js';
-import { saveEffects, useEffectsMode } from '../lib/perf.js';
 import { DbHostsCard } from '../components/DbHostsCard.js';
 import { ApiKeysCard } from '../components/ApiKeysCard.js';
 import { OffsiteCard } from '../components/OffsiteCard.js';
 import { SftpCard } from '../components/SftpCard.js';
 import { TemplatesCard } from '../components/TemplatesCard.js';
-import { LanguageSelect, t } from '../i18n/index.js';
 import { ConsoleLogRetentionCard } from '../components/ConsoleLogRetentionCard.js';
 import { JavaRuntimesCard } from '../components/JavaRuntimesCard.js';
 import { SystemLayout } from '../components/SystemLayout.js';
@@ -22,13 +20,11 @@ import { FactoryResetCard } from '../components/FactoryResetCard.js';
 import { TwoFactorCard } from '../components/TwoFactorCard.js';
 import { NotificationsCard } from '../components/NotificationsCard.js';
 import { CurseForgeCard } from '../components/CurseForgeCard.js';
-import { UserThemesPanel } from '../components/UserThemesPanel.js';
-import { WallpaperPicker } from '../components/WallpaperPicker.js';
+import { AppearancePanel } from '../components/AppearancePanel.js';
 import { AuditRetentionCard } from '../components/AuditRetentionCard.js';
 import { api, ApiError } from '../api/client.js';
 import type { NodeInfo, PanelNode, SandboxStatus, SystemInfo, WineStatus } from '../api/types.js';
 import { useAuth } from '../state/AuthContext.js';
-import { THEMES, saveColorMode, saveTheme, storedColorMode, storedTheme, type ColorMode, type ThemeOption } from '../lib/theme.js';
 
 function formatUptime(sec: number): string {
   const d = Math.floor(sec / 86400);
@@ -86,96 +82,6 @@ function HostCard() {
           )}
         </>
       )}
-    </Card>
-  );
-}
-
-/** A tiny mock window in the theme's own colors: sidebar, panel, accent button, text lines. */
-function ThemePreview({ theme }: { theme: ThemeOption }) {
-  const [page, panel, accent, text] = theme.swatch;
-  const { radius, border } = theme.preview;
-  return (
-    <div className="flex h-20 overflow-hidden rounded-xl" style={{ background: theme.preview.page ?? page }} aria-hidden="true">
-      <div className="w-1/4" style={{ background: theme.preview.sidebar }} />
-      <div className="flex-1 p-2">
-        <div className="h-full p-2" style={{ background: panel, borderRadius: radius, border }}>
-          <div className="mb-1.5 h-1.5 w-1/2" style={{ background: text, opacity: 0.8, borderRadius: radius }} />
-          <div className="mb-2 h-1.5 w-3/4" style={{ background: text, opacity: 0.4, borderRadius: radius }} />
-          <div className="h-3 w-10" style={{ background: accent, borderRadius: radius }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AppearanceCard({ isAdmin }: { isAdmin: boolean }) {
-  const [current, setCurrent] = useState(storedTheme);
-  const [mode, setMode] = useState<ColorMode>(storedColorMode);
-  const effects = useEffectsMode();
-  function choose(id: ThemeOption['id']) {
-    saveTheme(id);
-    setCurrent(id);
-  }
-  return (
-    <Card className="p-5">
-      <CardTitle action={<LanguageSelect className="!w-auto !py-1 text-xs" />}>Appearance</CardTitle>
-      <p className="mb-4 text-sm text-ink-400">
-        Theme and color mode are saved in this browser{isAdmin ? '.' : ' — an admin can also give your account a theme.'} Background animation preferences below are saved to your account.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Theme">
-        {THEMES.map((t) => {
-          const active = current === t.id;
-          return (
-            <button
-              key={t.id}
-              role="radio"
-              aria-checked={active}
-              onClick={() => choose(t.id)}
-              className={`state-layer rounded-2xl p-2 text-left transition-colors ${active ? 'bg-secondary-container ring-2 ring-accent-400' : 'bg-surface-900'}`}
-            >
-              <ThemePreview theme={t} />
-              <p className={`mt-2 px-1 text-sm font-medium ${active ? 'text-secondary-on-container' : 'text-ink-100'}`}>{t.label}</p>
-              <p className={`px-1 pb-1 text-xs ${active ? 'text-secondary-on-container opacity-80' : 'text-ink-400'}`}>{t.description}</p>
-            </button>
-          );
-        })}
-      </div>
-      {current === 'outpost' && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-900 p-3">
-          <span className="text-sm text-ink-200">
-            <span className="font-medium">{t('Color mode')}</span>
-            <span className="block text-xs text-ink-400">{t('Nightfall (dark) or Daylight (light). System follows your device.')}</span>
-          </span>
-          <div className="flex rounded-full border border-surface-500 p-0.5" role="radiogroup" aria-label={t('Color mode')}>
-            {(['system', 'dark', 'light'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={mode === m}
-                onClick={() => {
-                  setMode(m);
-                  saveColorMode(m);
-                }}
-                className={`state-layer rounded-full px-3.5 py-1.5 text-xs font-medium ${mode === m ? 'bg-secondary-container text-secondary-on-container' : 'text-ink-300'}`}
-              >
-                {t(m === 'system' ? 'System' : m === 'dark' ? 'Dark' : 'Light')}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <WallpaperPicker />
-      <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-ink-200">
-        <input type="checkbox" className="mt-1" checked={effects === 'reduced'} onChange={(e) => saveEffects(e.target.checked ? 'reduced' : 'full')} />
-        <span>
-          <span className="font-medium">{t('Reduce effects')}</span>
-          <span className="block text-xs text-ink-400">
-            {t('Turns off animations, glass blur and pulsing status dots — much lighter on laptops and older GPUs. On automatically when your device asks for reduced motion.')}
-          </span>
-        </span>
-      </label>
-      {isAdmin && <UserThemesPanel />}
     </Card>
   );
 }
@@ -455,7 +361,7 @@ function AddNodeModal({ open, onClose, onAdded }: { open: boolean; onClose: () =
           <Input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="mcn_…" className="font-mono" />
         </Field>
         <p className="text-xs text-ink-500">
-          Find the key on the other panel under Configuration → Nodes. Outpost checks the connection before saving. Use HTTPS
+          Find the key on the other panel under Settings → Nodes. Outpost checks the connection before saving. Use HTTPS
           (or a private network/VPN) between nodes — instance files are sent over this connection.
         </p>
         <ErrorText>{error}</ErrorText>
@@ -474,30 +380,31 @@ function AddNodeModal({ open, onClose, onAdded }: { open: boolean; onClose: () =
 
 /** Section ids double as `?section=` values and command-palette targets — keep them stable. */
 export const CONFIGURATION_SECTIONS: { id: string; label: string; icon: IconName; adminOnly?: boolean }[] = [
-  { id: 'account', label: 'Account & appearance', icon: 'player' },
-  { id: 'access', label: 'Access & security', icon: 'key' },
+  { id: 'account', label: 'Appearance', icon: 'brush' },
+  { id: 'access', label: 'Authentication', icon: 'lock' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', adminOnly: true },
+  { id: 'security', label: 'Instance sandbox', icon: 'shieldCheck', adminOnly: true },
   { id: 'host', label: 'Host & runtimes', icon: 'cpu' },
-  { id: 'notifications', label: 'Notifications', icon: 'bolt', adminOnly: true },
-  { id: 'integrations', label: 'Integrations', icon: 'plugin', adminOnly: true },
+  { id: 'sftp', label: 'SFTP', icon: 'folder' },
+  { id: 'databases', label: 'Databases', icon: 'storage', adminOnly: true },
   { id: 'data', label: 'Backups & data', icon: 'backup', adminOnly: true },
+  { id: 'api-keys', label: 'API keys', icon: 'key' },
+  { id: 'templates', label: 'Server templates', icon: 'layers', adminOnly: true },
+  { id: 'integrations', label: 'Nodes & integrations', icon: 'plugin', adminOnly: true },
+  { id: 'retention', label: 'Logs & retention', icon: 'clock', adminOnly: true },
   { id: 'danger', label: 'Danger zone', icon: 'warning', adminOnly: true },
 ];
 
 function configurationSections(isAdmin: boolean): Section[] {
   const content: Record<string, { description: string; content: ReactNode }> = {
-    account: {
-      description: 'How the panel looks for you, and your language.',
-      content: <AppearanceCard isAdmin={isAdmin} />,
-    },
-    access: {
-      description: isAdmin ? 'Sign-in protection, file access, API keys and the instance sandbox.' : 'Sign-in protection, file access and API keys.',
-      content: <>
-        <TwoFactorCard />
-        <SftpCard isAdmin={isAdmin} />
-        <ApiKeysCard isAdmin={isAdmin} />
-        {isAdmin && <SecurityCard />}
-      </>,
-    },
+    account: { description: 'The look and feel of Outpost for you, and your language.', content: <AppearancePanel isAdmin={isAdmin} /> },
+    access: { description: 'Two-factor protection for your account.', content: <TwoFactorCard /> },
+    sftp: { description: 'File access with an SFTP client, using your own password or keys.', content: <SftpCard isAdmin={isAdmin} /> },
+    'api-keys': { description: 'Personal keys for scripts, bots and integrations.', content: <ApiKeysCard isAdmin={isAdmin} /> },
+    security: { description: 'How instance processes are kept apart from each other and from this host.', content: <SecurityCard /> },
+    databases: { description: 'MySQL and MariaDB servers that instances can create databases on.', content: <DbHostsCard /> },
+    templates: { description: 'Ready-made setups everyone can create instances from.', content: <TemplatesCard isAdmin /> },
+    retention: { description: 'How long audit entries and console logs are kept.', content: <><AuditRetentionCard /><ConsoleLogRetentionCard /></> },
     host: {
       description: 'This machine, and the runtimes instances run on.',
       content: <>
@@ -516,24 +423,8 @@ function configurationSections(isAdmin: boolean): Section[] {
       description: 'Where Outpost sends alerts about crashes, backups and updates.',
       content: <NotificationsCard />,
     },
-    integrations: {
-      description: 'Other Outpost nodes, database hosts and third-party services.',
-      content: <>
-        <NodesCard />
-        <DbHostsCard />
-        <CurseForgeCard />
-      </>,
-    },
-    data: {
-      description: 'Off-site storage, templates, panel backups and how long logs are kept.',
-      content: <>
-        <EnvironmentBackupCard />
-        <OffsiteCard />
-        <TemplatesCard isAdmin />
-        <AuditRetentionCard />
-        <ConsoleLogRetentionCard />
-      </>,
-    },
+    integrations: { description: 'Other Outpost hosts and third-party services.', content: <><NodesCard /><CurseForgeCard /></> },
+    data: { description: 'Panel export and import, and off-site copies of snapshots.', content: <><EnvironmentBackupCard /><OffsiteCard /></> },
     danger: {
       description: 'Irreversible actions for the whole panel.',
       content: <FactoryResetCard />,
@@ -551,9 +442,7 @@ export function ConfigurationPage() {
   const isAdmin = user?.role === 'admin';
   return (
     <SystemLayout>
-      <div>
-        <SectionedLayout layoutId="configuration-sections" sections={configurationSections(isAdmin)} />
-      </div>
+      <SectionedLayout sections={configurationSections(isAdmin)} />
     </SystemLayout>
   );
 }

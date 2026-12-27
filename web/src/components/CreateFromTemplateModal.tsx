@@ -103,7 +103,7 @@ export function CreateFromTemplateModal({ open, onClose, onCreated, initialTempl
       {!list ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <p className="text-sm text-ink-400">{t('No templates yet — import one under Configuration → Server templates, or save an instance as a template.')}</p>
+        <p className="text-sm text-ink-400">{t('No templates yet — import one under Settings → Server templates, or save an instance as a template.')}</p>
       ) : (
         <div className="space-y-4">
           <Field label="Template">

@@ -61,6 +61,7 @@ export function StatusDot({ status, suspended = false }: { status: ServerStatus;
 export function StatusBadge({ status }: { status: ServerStatus }) {
   return (
     <Badge tone={TONE[status]} pulse={PULSE[status]}>
+      <span aria-hidden="true" className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-[50%] ${DOT[TONE[status]]}`} />
       {t(LABEL[status])}
     </Badge>
   );

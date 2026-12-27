@@ -93,7 +93,7 @@ You can:
 
 ## Linked hosts
 
-If other Outpost panels are linked under **Configuration → Operations**, a host switcher appears on the Host pages.
+If other Outpost panels are linked under **Settings → Operations**, a host switcher appears on the Host pages.
 
 - **Allowing it:** the linked host must turn on **Administration from linked panels** in its own Overview. It is off by default and can only be changed on that host.
 - **How it works:** requests go to `/api/remote-host/<node>/…` on this panel. This panel forwards them to the node's `/api/node-link/host/…` with the node key, the acting administrator's name and a session id derived from your browser session.

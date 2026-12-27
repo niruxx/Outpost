@@ -65,7 +65,7 @@ export function StoragePage() {
       ...(action === 'raidShrink' ? { raidDevices: Math.max(2, (state?.raid?.find(r => r.device === device.path)?.raidDevices ?? 3) - 1) } : {}),
       ...(action === 'raidGrow' ? { raidDevices: (state?.raid?.find(r => r.device === device.path)?.raidDevices ?? 2) + 1 } : {}), ...fields });
   }
-  return <Layout><div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-8">
+  return <Layout><div className="ui-page space-y-5">
     <PageHeader title="Storage" subtitle="Disks, filesystems, mounts and persistent boot mounts on this host." action={<Button onClick={load}><Icon name="refresh" className="h-4 w-4" />Refresh</Button>} />
     <ErrorText>{error}</ErrorText>{loading && <Spinner />}
     {state && !state.available && <Notice tone="warning"><p>{state.error}</p><p className="mt-2">This feature requires Linux disk utilities and the privileged Outpost storage helper. Existing instances and backups continue to work.</p></Notice>}

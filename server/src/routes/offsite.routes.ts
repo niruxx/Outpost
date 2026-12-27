@@ -102,7 +102,7 @@ instanceOffsiteRouter.post(
     const fileName = String(req.body?.fileName ?? '');
     resolveBackupPath(req.params.serverId, fileName);
     const n = enqueueCopy(req.params.serverId, fileName, typeof req.body?.destinationId === 'string' ? req.body.destinationId : undefined);
-    if (!n) throw new HttpError(400, 'No off-site destination is set up (Configuration → Off-site backups)');
+    if (!n) throw new HttpError(400, 'No off-site destination is set up (Settings → Off-site backups)');
     logAudit(req.auth!.sub, req.auth!.username, 'backup.offsite_copy', req.params.serverId, fileName);
     res.status(202).json({ copies: copiesFor(req.params.serverId) });
   })

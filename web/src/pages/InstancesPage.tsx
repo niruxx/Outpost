@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { setVisibleInterval } from '../lib/perf.js';
 import { t } from '../i18n/index.js';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,6 +10,8 @@ import { NewInstanceModal } from '../components/NewInstanceModal.js';
 import { GameTile, gameKindOf, gameLabel, instanceCategory, type InstanceCategory } from '../components/GameArt.js';
 import { HostOverview, formatBytes, formatDuration } from '../components/HostOverview.js';
 import { CHART, MiniBar } from '../components/charts.js';
+import { HostPerformance } from '../components/HostPerformance.js';
+import { RecentEvents } from '../components/RecentEvents.js';
 import { GameBanner } from '../components/GameBanner.js';
 import { EMPHASIZED } from '../components/motion.js';
 import { Icon, type IconName } from '../components/icons.js';
@@ -19,7 +21,7 @@ import type { InstanceListMetrics, ServerRecord } from '../api/types.js';
 import { useAuth } from '../state/AuthContext.js';
 import { useConfirm } from '../components/ConfirmDialog.js';
 import { usePinnedInstances } from '../lib/pins.js';
-import { MoreButton, useContextMenu, type MenuItems } from '../components/ContextMenu.js';
+import { MoreButton, copyToClipboard, useContextMenu, type MenuItems } from '../components/ContextMenu.js';
 import { instanceMenu } from '../components/instanceMenu.js';
 import { useInstanceViews, INSTANCE_COLUMNS } from '../components/InstanceViews.js';
 
@@ -33,8 +35,8 @@ const VIEWS: { mode: ViewMode; icon: IconName; label: string }[] = [
 
 const FILTERS: { id: 'all' | InstanceCategory; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'game', label: '🎮 Games' },
-  { id: 'custom', label: '⌨️ Custom' },
+  { id: 'game', label: 'Games' },
+  { id: 'custom', label: 'Custom' },
 ];
 const FILTER_KEY = 'outpost_instances_filter';
 
@@ -50,70 +52,53 @@ function readFilter(): 'all' | InstanceCategory {
 function readView(): ViewMode {
   try {
     const v = localStorage.getItem(VIEW_KEY);
-    return v === 'list' || v === 'grid' || v === 'box' ? v : 'grid';
+    return v === 'list' || v === 'grid' || v === 'box' ? v : 'list';
   } catch {
-    return 'grid';
+    return 'list';
   }
 }
 
-/** MD3 segmented button for the view mode. */
 function ViewSwitcher({ mode, onChange }: { mode: ViewMode; onChange: (m: ViewMode) => void }) {
   return (
-    <div className="flex rounded-full border border-surface-500 p-0.5" role="radiogroup" aria-label="View mode">
+    <div className="ui-segmented" role="radiogroup" aria-label={t('View mode')}>
       {VIEWS.map((v) => (
-        <button
-          key={v.mode}
-          role="radio"
-          aria-checked={mode === v.mode}
-          onClick={() => onChange(v.mode)}
-          className={`state-layer relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${
-            mode === v.mode ? 'text-secondary-on-container' : 'text-ink-300'
-          }`}
-        >
-          {mode === v.mode && (
-            <motion.span
-              layoutId="view-switch-pill"
-              className="absolute inset-0 rounded-full bg-secondary-container"
-              transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-            />
-          )}
-          <span className="relative z-10 flex items-center gap-1.5">
-            <Icon name={v.icon} className="h-4 w-4" />
-            <span className="hidden sm:inline">{t(v.label)}</span>
-          </span>
+        <button key={v.mode} type="button" role="radio" aria-checked={mode === v.mode} aria-label={t(v.label)} title={t(v.label)} onClick={() => onChange(v.mode)}>
+          <Icon name={v.icon} className="h-4 w-4" />
         </button>
       ))}
     </div>
   );
 }
 
-/** MD3 filled-tonal icon button. */
-export function IconAction({
+/** Square icon button for instance actions: primary starts, danger stops, plain for the rest. */
+function IconAction({
   icon,
   label,
   onClick,
   disabled,
   danger = false,
+  primary = false,
 }: {
   icon: IconName;
   label: string;
   onClick: () => void;
   disabled?: boolean;
   danger?: boolean;
+  primary?: boolean;
 }) {
   return (
-    <motion.button
-      whileTap={{ scale: 0.9 }}
+    <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
       title={t(label)}
       aria-label={t(label)}
-      className={`state-layer flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-[0.38] ${
-        danger ? 'bg-error-container text-error-on-container' : 'bg-secondary-container text-secondary-on-container'
+      className={`state-layer flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border disabled:opacity-[0.38] ${
+        danger ? 'border-red-500/60 bg-red-500/10 text-red-400' : primary ? 'border-success-500/60 bg-success-500/10 text-success-400' : 'border-surface-600 text-ink-200'
       }`}
     >
       <Icon name={icon} className="h-4 w-4" />
-    </motion.button>
+    </button>
   );
 }
 
@@ -190,7 +175,7 @@ function Actions({ server, canAct, busy, act, selecting }: Pick<RowProps, 'serve
   if (server.status === 'install_failed')
     return <IconAction icon="restart" label="Retry install" disabled={busy} onClick={() => act(server.id, 'retry-install')} />;
   if (server.status === 'stopped' || server.status === 'crashed')
-    return <IconAction icon="play" label="Start" disabled={busy} onClick={() => act(server.id, 'start')} />;
+    return <IconAction icon="play" label="Start" primary disabled={busy} onClick={() => act(server.id, 'start')} />;
   if (server.status === 'running')
     return (
       <>
@@ -241,33 +226,89 @@ function Metric({ icon, value, title }: { icon: IconName; value: string; title: 
   );
 }
 
+/** Table columns: fixed widths, so the header and every row line up. Narrow tables drop some (index.css). */
+const COLUMN: Record<string, { label: string; width: string }> = {
+  status: { label: 'Status', width: 'w-28' },
+  players: { label: 'Players', width: 'w-16' },
+  cpu: { label: 'CPU', width: 'w-20' },
+  memory: { label: 'Memory', width: 'w-32' },
+  port: { label: 'Port', width: 'w-24' },
+  uptime: { label: 'Uptime', width: 'w-20' },
+};
+const columnClass = (id: string) => `ui-col-${id} hidden shrink-0 md:block ${COLUMN[id].width}`;
+
+function ListHeader({ columns }: { columns: string[] }) {
+  return (
+    <div className="hidden items-center gap-4 border-b border-surface-700 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400 md:flex" aria-hidden="true">
+      <span className="min-w-0 flex-1">{t('Instance')}</span>
+      {INSTANCE_COLUMNS.filter((c) => columns.includes(c)).map((c) => <span key={c} className={columnClass(c)}>{t(COLUMN[c].label)}</span>)}
+      <span className="w-[11.5rem] shrink-0 text-right">{t('Actions')}</span>
+    </div>
+  );
+}
+
+function PortCopy({ port }: { port: number }) {
+  const toast = useToast();
+  return (
+    <button
+      type="button"
+      title={t('Copy port')}
+      aria-label={`${t('Copy port')} ${port}`}
+      onClick={() => void copyToClipboard(String(port)).then((ok) => (ok ? toast.success(`Copied ${port}`) : toast.error('Clipboard unavailable')))}
+      className="state-layer relative z-10 inline-flex items-center gap-2 rounded-lg border border-surface-600 px-2 py-1 font-mono text-xs text-ink-200"
+    >
+      {port}
+      <Icon name="copy" className="h-3.5 w-3.5 text-ink-400" />
+    </button>
+  );
+}
+
 function ListRow(props: RowProps) {
   const { server } = props;
+  const columns = props.columns ?? INSTANCE_COLUMNS;
   const f = useInstanceFigures(props);
   const contextMenu = useContextMenu(props.menu);
+  const kind = gameKindOf(server);
+  const cells: Record<string, ReactNode> = {
+    status: <Badge server={server} />,
+    players: <span className="tabular-nums">{f.players !== null && f.live ? f.players : '—'}</span>,
+    cpu: <><span className="mb-1 block tabular-nums">{f.cpu !== null ? `${f.cpu}%` : '—'}</span><MiniBar percent={f.cpu} color={CHART.cpu} /></>,
+    memory: <><span className="mb-1 block truncate tabular-nums">{f.memMb !== null ? formatBytes(f.memMb * 1048576) : '—'}{f.memMb !== null && f.memLimit ? <span className="text-ink-400"> / {formatBytes(f.memLimit * 1048576)}</span> : ''}</span><MiniBar percent={f.memPct} color={CHART.memory} /></>,
+    port: <PortCopy port={server.server_port} />,
+    uptime: <span className="tabular-nums">{f.uptime ?? '—'}</span>,
+  };
   return (
-    <div {...contextMenu} style={{ '--instance-columns': `auto minmax(0,2fr) ${(props.columns ?? INSTANCE_COLUMNS).map(() => '90px').join(' ')} auto` } as React.CSSProperties} className={`group/card state-layer relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3 py-2.5 md:[grid-template-columns:var(--instance-columns)] ${selectedRing(props)}`}>
+    <div {...contextMenu} className={`group/card relative px-3 py-3 transition-colors hover:bg-surface-800/60 md:px-4 md:py-2.5 ${selectedRing(props)}`}>
       <StretchedLink {...props} />
-      {props.selecting ? <span className="flex h-9 w-9 items-center justify-center"><SelectMark selected={props.selected} /></span> : <GameTile kind={gameKindOf(server)} className="h-9 w-9 !rounded-xl" running={server.status === 'running'} />}
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-ink-50">{server.name}</p>
-        <p className="truncate text-xs text-ink-400">{subtitle(server)}</p>
+      <div className="flex items-center gap-3 md:gap-4">
+        {props.selecting && <SelectMark selected={props.selected} />}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="relative hidden h-12 w-[5.25rem] shrink-0 items-center justify-center overflow-hidden rounded-lg sm:flex">
+            <GameBanner kind={kind} seed={server.id} serverId={server.id} artwork={server.banner} fade={false} />
+            {!server.banner && <GameTile kind={kind} className="h-7 w-7 !rounded-md shadow-card" />}
+          </span>
+          <span className="sm:hidden"><GameTile kind={kind} className="h-10 w-10" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-ink-50">{server.name}</p>
+            <p className="truncate text-xs text-ink-400">{subtitle(server)}</p>
+            <div className="mt-1 md:hidden"><Badge server={server} /></div>
+          </div>
+        </div>
+        {INSTANCE_COLUMNS.filter((c) => columns.includes(c)).map((c) => <div key={c} className={`text-xs text-ink-200 ${columnClass(c)}`}>{cells[c]}</div>)}
+        <div className="relative z-10 flex shrink-0 items-center justify-end gap-1.5 md:w-[11.5rem]">
+          {!props.selecting && <PinButton {...props} className="hidden md:flex" />}
+          <Actions {...props} />
+          {!props.selecting && <MoreButton items={props.menu} />}
+        </div>
       </div>
-      <div className={(props.columns ?? INSTANCE_COLUMNS).includes('status') ? 'hidden md:block' : 'hidden'}>
-        <Badge server={server} />
-      </div>
-      <span className={`hidden text-xs text-ink-300 ${(props.columns ?? INSTANCE_COLUMNS).includes('cpu') ? 'md:block' : ''}`}>{f.cpu !== null ? `${f.cpu}% CPU` : '—'}</span>
-      <span className={`hidden text-xs text-ink-300 ${(props.columns ?? INSTANCE_COLUMNS).includes('memory') ? 'md:block' : ''}`}>{f.memMb !== null ? formatBytes(f.memMb * 1048576) : '—'}</span>
-      <span className={`hidden text-xs text-ink-300 ${(props.columns ?? INSTANCE_COLUMNS).includes('players') ? 'md:block' : ''}`}>{f.players !== null && f.live ? `${f.players} online` : '—'}</span>
-      <span className={`hidden text-xs text-ink-300 ${(props.columns ?? INSTANCE_COLUMNS).includes('uptime') ? 'md:block' : ''}`}>{f.uptime ?? '—'}</span>
-      <div className="relative z-10 flex gap-1">
-        <span className="md:hidden">
-          <Badge server={server} />
-        </span>
-        {!props.selecting && <PinButton {...props} />}
-        <Actions {...props} />
-        {!props.selecting && <MoreButton items={props.menu} className={HOVER_REVEAL} />}
-      </div>
+      {/* Phones: the same figures under the name. */}
+      {f.live && (
+        <div className="mt-3 grid grid-cols-3 gap-4 text-xs text-ink-300 md:hidden">
+          <div><p className="mb-1 truncate">CPU <span className="tabular-nums">{f.cpu !== null ? `${f.cpu}%` : '—'}</span></p><MiniBar percent={f.cpu} color={CHART.cpu} /></div>
+          <div><p className="mb-1 truncate">RAM <span className="tabular-nums">{f.memMb !== null ? formatBytes(f.memMb * 1048576) : '—'}</span></p><MiniBar percent={f.memPct} color={CHART.memory} /></div>
+          <p className="truncate text-right">{f.players !== null ? `${f.players} ${t('online')}` : f.uptime}</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -277,7 +318,7 @@ function GridCard(props: RowProps) {
   const f = useInstanceFigures(props);
   const contextMenu = useContextMenu(props.menu);
   return (
-    <Card {...contextMenu} hover className={`ui-instance-card group/card relative flex h-full flex-col gap-5 p-5 ${selectedRing(props)}`}>
+    <Card {...contextMenu} hover className={`ui-instance-card group/card relative flex h-full flex-col gap-4 p-4 ${selectedRing(props)}`}>
       <StretchedLink {...props} />
         <div className="flex items-center gap-3">
           {props.selecting && <SelectMark selected={props.selected} />}
@@ -367,9 +408,9 @@ function BoxCard(props: RowProps) {
 }
 
 const CONTAINER: Record<ViewMode, string> = {
-  list: 'flex flex-col gap-1 rounded-3xl bg-surface-850 p-2',
-  grid: 'grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3',
-  box: 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
+  list: 'divide-y divide-surface-700',
+  grid: 'grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3 min-[2200px]:grid-cols-4',
+  box: 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[2200px]:grid-cols-6',
 };
 
 type BulkAction = 'start' | 'restart' | 'stop' | 'backup';
@@ -403,7 +444,7 @@ function BulkBar({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
       transition={{ duration: 0.25, ease: EMPHASIZED }}
-      className="ui-bulk-bar sticky bottom-4 z-20 mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-[1.75rem] bg-surface-800 py-2 pl-5 pr-2 shadow-card ring-1 ring-surface-600"
+      className="ui-bulk-bar sticky bottom-4 z-20 mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl bg-surface-800 py-2 pl-5 pr-2 shadow-card ring-1 ring-surface-600"
       role="toolbar"
       aria-label={t('Bulk actions')}
     >
@@ -427,7 +468,8 @@ function BulkBar({
   );
 }
 
-export function InstancesPage() {
+/** `/` is the overview — host condition, instances and recent events. `/instances` is the instance list on its own. */
+export function InstancesPage({ overview = false }: { overview?: boolean }) {
   const { user, creation, refreshCreation } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -633,10 +675,10 @@ export function InstancesPage() {
 
   return (
     <Layout>
-      <div className="ui-dashboard mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
+      <div className="ui-dashboard ui-page">
         <PageHeader
-          title="Instances"
-          subtitle="Manage game servers and custom processes on this host."
+          title={overview ? 'Overview' : 'Instances'}
+          subtitle={overview ? undefined : 'Manage game servers and custom processes on this host.'}
           action={
             canCreate && (
               <div className="flex items-center gap-3">
@@ -663,67 +705,40 @@ export function InstancesPage() {
           </div>
         )}
 
-        <section aria-label={t('Host overview')} className="mb-8">
-          <div className="mb-3 flex items-center gap-2 text-sm font-medium text-ink-300">
-            <Icon name="cpu" className="h-4 w-4" />{t('Host overview')}
+        {overview && (
+          <div className="mb-6 space-y-3">
+            <HostOverview />
+            {user?.role === 'admin' && <HostPerformance local height={120} />}
           </div>
-          <HostOverview />
-        </section>
+        )}
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-normal text-ink-50">{t('Your instances')}</h2>
-          <span className="text-xs text-ink-400" aria-live="polite">{visible.length} / {servers?.length ?? 0} {t('instances')}</span>
-        </div>
-        <div className="ui-instance-tools mb-4 flex flex-col gap-3 rounded-3xl bg-surface-850 p-3 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <Icon name="search" className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-ink-400" />
-            <Input type="search" aria-label={t('Search instances')} placeholder={t('Search by name, game or port…')} value={query} onChange={(e) => { setQuery(e.target.value); viewParam('q', e.target.value); }} className="!rounded-full !border-transparent !bg-surface-900 !py-3 !pl-11" />
+        <div className={overview ? 'grid items-start gap-4 min-[1600px]:grid-cols-[minmax(0,1fr)_20rem]' : ''}>
+        <section aria-label={t('Your instances')} className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {overview && <h2 className="mr-2 text-xl font-semibold text-ink-50">{t('Your instances')}</h2>}
+          <div className="relative min-w-[12rem] flex-1">
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <Input type="search" aria-label={t('Search instances')} placeholder={t('Search by name, game or port…')} value={query} onChange={(e) => { setQuery(e.target.value); viewParam('q', e.target.value); }} className="!pl-9" />
           </div>
-          <Select aria-label={t('Filter by status')} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); viewParam('status', e.target.value); }} className="!w-auto !rounded-full !border-transparent !px-4 !py-3">
+          <Select aria-label={t('Filter by status')} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); viewParam('status', e.target.value); }} className="!w-auto">
             <option value="all">{t('All statuses')}</option>
             <option value="running">{t('Running')}</option>
             <option value="offline">{t('Not running')}</option>
           </Select>
+          <Select aria-label={t('Filter by type')} value={activeFilter} onChange={(e) => changeFilter(e.target.value as 'all' | InstanceCategory)} className="!w-auto">
+            {FILTERS.filter((f) => f.id === 'all' || counts[f.id]).map((f) => <option key={f.id} value={f.id}>{f.id === 'all' ? t('All types') : t(f.label)} ({f.id === 'all' ? servers?.length ?? 0 : counts[f.id]})</option>)}
+          </Select>
+          {(servers ?? []).some((s) => canActOn(s) && !s.suspended) && (
+            <Button onClick={() => (selecting ? stopSelecting() : setSelecting(true))} aria-pressed={selecting}>
+              <Icon name="checklist" className="h-4 w-4" />
+              {t(selecting ? 'Done' : 'Select')}
+            </Button>
+          )}
+          <ViewSwitcher mode={view} onChange={changeView} />
         </div>
-
-        {instanceViews.tools}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter instances">
-            {FILTERS.filter((f) => f.id === 'all' || counts[f.id]).map((f) => (
-              <button
-                key={f.id}
-                role="tab"
-                aria-selected={activeFilter === f.id}
-                onClick={() => changeFilter(f.id)}
-                className={`state-layer relative rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                  activeFilter === f.id ? 'border-transparent text-secondary-on-container' : 'border-surface-500 text-ink-300'
-                }`}
-              >
-                {activeFilter === f.id && (
-                  <motion.span layoutId="instance-filter" className="absolute inset-0 rounded-lg bg-secondary-container" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
-                )}
-                <span className="relative z-10">
-                  {t(f.label)} <span className="opacity-70">{f.id === 'all' ? servers?.length ?? 0 : counts[f.id]}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            {(servers ?? []).some((s) => canActOn(s) && !s.suspended) && (
-              <button
-                type="button"
-                onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-                aria-pressed={selecting}
-                className={`state-layer flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${
-                  selecting ? 'border-transparent bg-secondary-container text-secondary-on-container' : 'border-surface-500 text-ink-300'
-                }`}
-              >
-                <Icon name="checklist" className="h-4 w-4" />
-                {t(selecting ? 'Done' : 'Select')}
-              </button>
-            )}
-            <ViewSwitcher mode={view} onChange={changeView} />
-          </div>
+        <div className="flex flex-wrap items-start justify-between gap-x-4">
+          <div className="min-w-0 flex-1">{instanceViews.tools}</div>
+          <span className="py-1.5 text-xs text-ink-400" aria-live="polite">{visible.length} / {servers?.length ?? 0} {t('instances')}</span>
         </div>
 
         {servers === null ? (
@@ -764,18 +779,20 @@ export function InstancesPage() {
           </Card>
         ) : (
           <LayoutGroup>
-            <motion.div layout className={CONTAINER[view]} transition={{ duration: 0.35, ease: EMPHASIZED }}>
+            <div className={view === 'list' ? 'ui-card ui-instance-list overflow-hidden rounded-3xl bg-surface-850' : ''}>
+            {view === 'list' && <ListHeader columns={instanceViews.columns} />}
+            <motion.div layout className={CONTAINER[view]} transition={{ duration: 0.2, ease: EMPHASIZED }}>
               <AnimatePresence mode="popLayout">
                 {visible.map((server, i) => (
                   <Fragment key={`${view}-${server.id}`}>
-                    {instanceViews.groupOf(server) && (i === 0 || instanceViews.groupOf(visible[i - 1]) !== instanceViews.groupOf(server)) && <h3 className="col-span-full mb-1 mt-4 border-b border-surface-600 pb-2 text-sm font-medium text-ink-300">{instanceViews.groupOf(server)}</h3>}
+                    {instanceViews.groupOf(server) && (i === 0 || instanceViews.groupOf(visible[i - 1]) !== instanceViews.groupOf(server)) && <h3 className={`col-span-full text-sm font-medium text-ink-300 ${view === 'list' ? 'bg-surface-900 px-4 py-2' : 'mb-1 mt-4 border-b border-surface-600 pb-2'}`}>{instanceViews.groupOf(server)}</h3>}
                   <motion.div
                     key={`${view}-${server.id}`}
                     layout
-                    initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.35, ease: EMPHASIZED, delay: Math.min(i, 12) * 0.035 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: EMPHASIZED }}
                   >
                     <Row
                       columns={instanceViews.columns}
@@ -797,6 +814,7 @@ export function InstancesPage() {
                 ))}
               </AnimatePresence>
             </motion.div>
+            </div>
           </LayoutGroup>
         )}
         <AnimatePresence>
@@ -813,6 +831,9 @@ export function InstancesPage() {
             />
           )}
         </AnimatePresence>
+        </section>
+        {overview && <RecentEvents />}
+        </div>
       </div>
 
       <NewInstanceModal

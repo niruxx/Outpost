@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AdminNotice, HostLayout, fmtTime } from '../components/HostLayout.js';
+import { HostPerformance } from '../components/HostPerformance.js';
+import { CHART, MiniBar } from '../components/charts.js';
+import { Icon, type IconName } from '../components/icons.js';
+import { setVisibleInterval } from '../lib/perf.js';
+import type { SystemMetrics } from '../api/types.js';
+import { AdminNotice, HostLayout, fmtTime, formatBytes } from '../components/HostLayout.js';
 import { Badge, Button, Card, CardTitle, ErrorText, Field, Input, Modal, Notice, Select, Spinner } from '../components/ui.js';
 import { useToast } from '../components/Toast.js';
 import { useConfirm } from '../components/ConfirmDialog.js';
@@ -55,6 +60,19 @@ export function HostOverviewPage() {
   const [profile, setProfile] = useState('');
   const [remoteAccess, setRemoteAccess] = useState<boolean | null>(null);
 
+  const [latest, setLatest] = useState<{ cpu: number | null; memory: number | null } | null>(null);
+  const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
+
+  // Live figures exist for this host only; a linked host shows its recorded history.
+  useEffect(() => {
+    if (target.nodeId) return;
+    let active = true;
+    const read = () => api.get<SystemMetrics>('/system/metrics').then((m) => active && setMetrics(m)).catch(() => undefined);
+    void read();
+    const stop = setVisibleInterval(() => void read(), 15_000);
+    return () => { active = false; stop(); };
+  }, [target.nodeId]);
+
   const load = useCallback(async () => {
     try {
       const d = await api.get<Overview>(hostApi('/settings'));
@@ -105,7 +123,7 @@ export function HostOverviewPage() {
       title: action === 'reboot' ? 'Restart host' : 'Shut down host',
       message:
         delay === 0
-          ? `${action === 'reboot' ? 'Restart' : 'Shut down'} ${data?.hostname} now? Every instance, VM and container on it stops${action === 'poweroff' ? ', and it stays off until someone powers it on' : ''}. This panel will be unreachable${action === 'reboot' ? ' until the host is back' : ''}.`
+          ? `${action === 'reboot' ? 'Restart' : 'Shut down'} ${data?.hostname} now? Everything running on it stops, every instance included${action === 'poweroff' ? ', and it stays off until someone powers it on' : ''}. This panel will be unreachable${action === 'reboot' ? ' until the host is back' : ''}.`
           : `${action === 'reboot' ? 'Restart' : 'Shut down'} ${data?.hostname} in ${delay} minutes? Logged-in users are warned.`,
       confirmLabel: action === 'reboot' ? 'Restart' : 'Shut down',
       tone: 'danger',
@@ -144,6 +162,12 @@ export function HostOverviewPage() {
     }
   }
 
+  const usage: [string, number | null | undefined, string][] = [
+    ['CPU', latest?.cpu ?? metrics?.host.cpu.percent, CHART.cpu],
+    ['Memory', latest?.memory, CHART.memory],
+    ['Storage', metrics?.host.disk.usedBytes != null && metrics.host.disk.totalBytes ? (metrics.host.disk.usedBytes / metrics.host.disk.totalBytes) * 100 : null, CHART.disk],
+  ];
+
   const dis = !adminMode || !!busy;
   const title = adminMode ? undefined : 'Turn on Admin Mode first';
 
@@ -170,7 +194,16 @@ export function HostOverviewPage() {
             </Notice>
           )}
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_23rem]">
+            <div className="min-w-0 space-y-4">
+              <HostFacts data={data} metrics={metrics} />
+              <HostPerformance onLatest={setLatest} />
+              <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                {data.linux && <ServicesSummary />}
+                {!target.nodeId && <StorageSummary />}
+              </div>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
             <Card className="p-5">
               <CardTitle
                 action={
@@ -181,7 +214,7 @@ export function HostOverviewPage() {
                   )
                 }
               >
-                System
+                Host details
               </CardTitle>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                 {(
@@ -200,13 +233,56 @@ export function HostOverviewPage() {
                   .filter(([, v]) => v)
                   .map(([k, v]) => (
                     <div key={k} className="contents">
-                      <dt className="text-ink-500">{k}</dt>
+                      <dt className="text-ink-400">{k}</dt>
                       <dd className="min-w-0 break-words text-ink-100">{v}</dd>
                     </div>
                   ))}
               </dl>
+              <div className="mt-4 space-y-3 border-t border-surface-700 pt-4 empty:hidden">
+                {usage.map(([label, percent, color]) => percent !== null && percent !== undefined && (
+                  <div key={label} className="grid grid-cols-[5rem_3rem_1fr] items-center gap-2 text-sm">
+                    <span className="text-ink-300">{label}</span>
+                    <span className="tabular-nums text-ink-50">{percent.toFixed(percent < 10 ? 1 : 0)}%</span>
+                    <MiniBar percent={percent} color={color} />
+                  </div>
+                ))}
+              </div>
             </Card>
 
+            {data.linux && (
+              <Card className="p-5">
+                <CardTitle>Power controls</CardTitle>
+                <div className="grid gap-3 ">
+                  <Field label="When">
+                    <Select value={powerDelay} onChange={(e) => setPowerDelay(e.target.value)}>
+                      <option value="0">Now</option>
+                      <option value="1">In 1 minute</option>
+                      <option value="5">In 5 minutes</option>
+                      <option value="15">In 15 minutes</option>
+                      <option value="30">In 30 minutes</option>
+                      <option value="60">In 1 hour</option>
+                      <option value="240">In 4 hours</option>
+                    </Select>
+                  </Field>
+                  <Field label="Message to logged-in users (optional)">
+                    <Input value={powerMessage} onChange={(e) => setPowerMessage(e.target.value)} placeholder="Maintenance" />
+                  </Field>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button variant="danger" disabled={dis} title={title} onClick={() => void power('reboot')}>
+                    Restart
+                  </Button>
+                  <Button variant="outlined" disabled={dis} title={title} onClick={() => void power('poweroff')}>
+                    Shut down
+                  </Button>
+                </div>
+              </Card>
+            )}
+
+            </div>
+          </div>
+
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <Card className="p-5">
               <CardTitle action={<Badge tone={data.time.synchronized ? 'green' : 'yellow'}>{data.time.synchronized ? 'Synchronized' : 'Not synchronized'}</Badge>}>Time</CardTitle>
               <p className="mb-4 text-2xl font-light tabular-nums text-ink-50">
@@ -258,36 +334,6 @@ export function HostOverviewPage() {
                 </div>
               )}
             </Card>
-
-            {data.linux && (
-              <Card className="p-5">
-                <CardTitle>Power</CardTitle>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="When">
-                    <Select value={powerDelay} onChange={(e) => setPowerDelay(e.target.value)}>
-                      <option value="0">Now</option>
-                      <option value="1">In 1 minute</option>
-                      <option value="5">In 5 minutes</option>
-                      <option value="15">In 15 minutes</option>
-                      <option value="30">In 30 minutes</option>
-                      <option value="60">In 1 hour</option>
-                      <option value="240">In 4 hours</option>
-                    </Select>
-                  </Field>
-                  <Field label="Message to logged-in users (optional)">
-                    <Input value={powerMessage} onChange={(e) => setPowerMessage(e.target.value)} placeholder="Maintenance" />
-                  </Field>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button variant="danger" disabled={dis} title={title} onClick={() => void power('reboot')}>
-                    Restart
-                  </Button>
-                  <Button variant="outlined" disabled={dis} title={title} onClick={() => void power('poweroff')}>
-                    Shut down
-                  </Button>
-                </div>
-              </Card>
-            )}
 
             {data.linux && (
               <Card className="p-5">
@@ -352,6 +398,112 @@ export function HostOverviewPage() {
         />
       )}
     </HostLayout>
+  );
+}
+
+/** The machine at a glance. Temperature and disk use are only measured on this host, not on linked ones. */
+function HostFacts({ data, metrics }: { data: Overview; metrics: SystemMetrics | null }) {
+  const cpuTemp = metrics?.host.temperatures?.sensors.filter((s) => s.category === 'cpu').reduce<number | null>((max, s) => Math.max(max ?? s.celsius, s.celsius), null) ?? null;
+  const disk = metrics?.host.disk;
+  const facts: [IconName, string, string][] = [
+    ['cpu', data.hardware.cpu ?? 'Processor', `${data.hardware.cores} threads`],
+    ['memory', `${(data.hardware.memoryMb / 1024).toFixed(1)} GB`, 'Memory'],
+    ['clock', uptime(data.bootedAt), 'Uptime'],
+  ];
+  if (cpuTemp !== null) facts.push(['status', `${Math.round(cpuTemp)} °C`, 'CPU temperature']);
+  if (disk?.totalBytes && disk.usedBytes !== null) facts.push(['storage', formatBytes(disk.totalBytes), `Storage · ${Math.round((disk.usedBytes / disk.totalBytes) * 100)}% used`]);
+  return (
+    <Card className="p-4 sm:p-5">
+      <CardTitle>Host overview</CardTitle>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-5 gap-y-4">
+        {facts.map(([icon, value, label]) => (
+          <div key={label} className="flex min-w-0 items-start gap-3">
+            <Icon name={icon} className="mt-0.5 h-6 w-6 shrink-0 text-ink-300" />
+            <div className="flex min-w-0 flex-col-reverse">
+              <dt className="text-xs text-ink-400">{label}</dt>
+              <dd className="break-words text-sm font-semibold text-ink-50">{value}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+const TH = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-400';
+const SummaryLink = ({ to, children }: { to: string; children: string }) => <Link to={to} className="text-xs font-medium text-accent-400 hover:underline">{children} →</Link>;
+
+interface Unit { unit: string; description: string; active: string; sub: string }
+
+/** Failed services first, then a few running ones; the full list and its controls are on Services. */
+function ServicesSummary() {
+  const [state, setState] = useState<{ units: Unit[]; reason: string | null } | null>(null);
+  useEffect(() => {
+    api.get<{ available: boolean; reason: string | null; units: Unit[] }>(hostApi('/services?type=service'))
+      .then((r) => setState({ units: r.units, reason: r.available ? null : r.reason ?? 'Services are unavailable on this host.' }))
+      .catch((err) => setState({ units: [], reason: err instanceof ApiError ? err.message : 'Couldn’t load services' }));
+  }, []);
+  const failed = state?.units.filter((u) => u.active === 'failed') ?? [];
+  const running = state?.units.filter((u) => u.active === 'active' && u.sub === 'running') ?? [];
+  const rows = [...failed, ...running].slice(0, Math.max(6, Math.min(failed.length, 12)));
+  return (
+    <Card className="min-w-0 p-4 sm:p-5">
+      <CardTitle action={<SummaryLink to="/host/services">Manage services</SummaryLink>}>System services</CardTitle>
+      {!state ? <Spinner /> : state.reason ? <p className="text-sm text-ink-400">{state.reason}</p> : (
+        <>
+          <p className="mb-2 text-xs text-ink-400">{running.length} running · {failed.length} failed</p>
+          <table className="w-full table-fixed text-sm">
+            <thead><tr className="border-b border-surface-700"><th className={TH}>Service</th><th className={`${TH} w-28`}>Status</th><th className={`${TH} hidden sm:table-cell`}>Description</th></tr></thead>
+            <tbody className="divide-y divide-surface-700">
+              {rows.map((u) => (
+                <tr key={u.unit}>
+                  <td className="truncate px-3 py-2.5 text-ink-50" title={u.unit}>{u.unit.replace(/\.service$/, '')}</td>
+                  <td className="px-3 py-2.5"><Badge tone={u.active === 'failed' ? 'red' : 'green'}>● {u.active === 'failed' ? 'Failed' : 'Running'}</Badge></td>
+                  <td className="hidden truncate px-3 py-2.5 text-ink-300 sm:table-cell" title={u.description}>{u.description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </Card>
+  );
+}
+
+interface StorageDevice { path: string; filesystem: string; size: number; mountpoints: string[]; children: StorageDevice[] }
+
+/** Mounted filesystems on this host. Formatting, mounting and the rest stay on the Storage page. */
+function StorageSummary() {
+  const [state, setState] = useState<{ devices: StorageDevice[]; error: string | null } | null>(null);
+  useEffect(() => {
+    api.get<{ available: boolean; error: string | null; devices: StorageDevice[] }>('/storage')
+      .then((r) => setState({ devices: r.devices, error: r.available ? null : r.error ?? 'Storage details are unavailable on this host.' }))
+      .catch((err) => setState({ devices: [], error: err instanceof ApiError ? err.message : 'Couldn’t load storage' }));
+  }, []);
+  const mounted = new Map<string, StorageDevice>();
+  const walk = (list: StorageDevice[]) => list.forEach((d) => { if (d.mountpoints.length) mounted.set(d.path, d); walk(d.children); });
+  walk(state?.devices ?? []);
+  const rows = [...mounted.values()];
+  return (
+    <Card className="min-w-0 p-4 sm:p-5">
+      <CardTitle action={<SummaryLink to="/storage">Manage storage</SummaryLink>}>Storage overview</CardTitle>
+      {!state ? <Spinner /> : state.error ? <p className="text-sm text-ink-400">{state.error}</p> : !rows.length ? <p className="text-sm text-ink-400">No mounted filesystems reported.</p> : (
+        <table className="w-full table-fixed text-sm">
+          <thead><tr className="border-b border-surface-700"><th className={TH}>Device</th><th className={`${TH} hidden sm:table-cell`}>Filesystem</th><th className={TH}>Mount point</th><th className={`${TH} w-24`}>Capacity</th></tr></thead>
+          <tbody className="divide-y divide-surface-700">
+            {rows.slice(0, 8).map((d) => (
+              <tr key={d.path}>
+                <td className="truncate px-3 py-2.5 font-mono text-[13px] text-ink-50" title={d.path}>{d.path.replace(/^\/dev\//, '')}</td>
+                <td className="hidden px-3 py-2.5 text-ink-300 sm:table-cell">{d.filesystem || '—'}</td>
+                <td className="truncate px-3 py-2.5 font-mono text-[13px] text-ink-300" title={d.mountpoints.join(', ')}>{d.mountpoints.join(', ')}</td>
+                <td className="px-3 py-2.5 tabular-nums text-ink-300">{formatBytes(d.size)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {rows.length > 8 && <p className="mt-2 text-xs text-ink-400">{rows.length - 8} more on the Storage page.</p>}
+    </Card>
   );
 }
 

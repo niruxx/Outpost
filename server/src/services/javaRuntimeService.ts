@@ -195,7 +195,7 @@ export async function pickRuntime(mcVersion: string | null, wanted?: number): Pr
     // which break on modern Java.
     if (!wanted && need >= 17) {
       const newer = runtimes.filter((r) => r.major > need).sort((a, b) => a.major - b.major)[0];
-      if (newer) return { path: newer.path, major: newer.major, note: `Java ${need} isn’t installed — using Java ${newer.major}. Install Java ${need} under Configuration → Java runtimes for the best fit.` };
+      if (newer) return { path: newer.path, major: newer.major, note: `Java ${need} isn’t installed — using Java ${newer.major}. Install Java ${need} under Settings → Java runtimes for the best fit.` };
     }
   }
   const fallback = await findJava();
@@ -203,7 +203,7 @@ export async function pickRuntime(mcVersion: string | null, wanted?: number): Pr
   return {
     path: fallback,
     major: fbInfo?.major ?? null,
-    note: need ? `Java ${need} isn’t installed${fallback ? ' — using the system default java' : ''}. Install it under Configuration → Java runtimes.` : null,
+    note: need ? `Java ${need} isn’t installed${fallback ? ' — using the system default java' : ''}. Install it under Settings → Java runtimes.` : null,
   };
 }
 

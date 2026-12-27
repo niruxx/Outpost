@@ -311,9 +311,9 @@ export function ServicesPage() {
                   <button
                     type="button"
                     onClick={() => setSelected(u.unit)}
-                    className="state-layer flex min-w-0 flex-1 flex-wrap items-center gap-3 px-4 py-3 text-left"
+                    className="state-layer flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left"
                   >
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 max-sm:basis-full">
                       <p className="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-100">
                         <span className="min-w-0 break-all">{u.unit}</span>
                         {u.unit === data.ownUnit && <Badge tone="blue">Outpost</Badge>}

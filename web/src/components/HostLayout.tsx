@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Layout } from './Layout.js';
 import { Icon } from './icons.js';
-import { Button, ErrorText, Field, Input, Modal, Notice, Select } from './ui.js';
+import { Badge, Button, ErrorText, Field, Input, Modal, Notice, Select } from './ui.js';
 import { useToast } from './Toast.js';
 import { api, ApiError } from '../api/client.js';
+import { t } from '../i18n/index.js';
+import type { SystemInfo } from '../api/types.js';
 import { setHostTarget, useHostAdmin, useHostTarget } from '../state/hostTarget.js';
 
 export const HOST_TABS = [
@@ -39,7 +40,7 @@ function HostSwitcher() {
   return (
     <Select
       aria-label="Host"
-      className="w-auto min-w-[10rem]"
+      className="!w-auto min-w-[10rem]"
       value={target.nodeId ?? ''}
       onChange={(e) => {
         const node = nodes?.find((n) => n.id === e.target.value);
@@ -135,43 +136,43 @@ export function HostAdminButton() {
   );
 }
 
-/** Shell for the Host area: title, host switcher, Admin Mode for the target, and section tabs. */
+/** Shell for the Host area: which host, whether it answers, Admin Mode for it, and the section tabs. */
 export function HostLayout({ children, action }: { children: ReactNode; action?: ReactNode }) {
   const { pathname } = useLocation();
   const target = useHostTarget();
-  const current = HOST_TABS.find((t) => t.to === pathname.replace(/\/$/, '')) ?? HOST_TABS[0];
+  const admin = useHostAdmin();
+  const [system, setSystem] = useState<SystemInfo | null>(null);
+  const tabs = useRef<HTMLElement>(null);
+  const current = HOST_TABS.find((tab) => tab.to === pathname.replace(/\/$/, '')) ?? HOST_TABS[0];
+  useEffect(() => {
+    api.get<SystemInfo>('/system').then(setSystem).catch(() => setSystem(null));
+  }, []);
+  // Keep the current tab in view when the row scrolls.
+  useEffect(() => {
+    const el = tabs.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && tabs.current) tabs.current.scrollLeft = el.offsetLeft - (tabs.current.clientWidth - el.offsetWidth) / 2;
+  }, [pathname]);
+  const local = !target.nodeId;
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-8">
-        <motion.header initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="ui-page-header flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="ui-page-title text-[28px] font-normal leading-9 text-ink-50">
-              {current.label}
-              {target.name && <span className="ml-2 text-base text-ink-400">on {target.name}</span>}
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-400">{current.subtitle}</p>
+      <div className="ui-page">
+        <header className="ui-page-header">
+          <p className="mb-2 hidden items-center gap-2 text-sm text-ink-400 sm:flex">{t('Infrastructure')} <Icon name="chevronRight" className="h-3.5 w-3.5" /> {t('Host')}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <h1 className="ui-page-title min-w-0 break-words text-[1.75rem] leading-9 text-ink-50">{target.name ?? system?.hostname ?? t('This host')}</h1>
+            {local && system && <Badge>{system.platformLabel}</Badge>}
+            {(admin.status || admin.error) && <Badge tone={admin.error ? 'red' : 'green'}>● {t(admin.error ? 'Unreachable' : 'Connected')}</Badge>}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {action}
+              <HostSwitcher />
+              <HostAdminButton />
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {action}
-            <HostSwitcher />
-            <HostAdminButton />
-          </div>
-        </motion.header>
-        <nav aria-label="Host sections" className="flex max-w-full flex-wrap gap-1 rounded-3xl border border-surface-700 bg-surface-900 p-1">
-          {HOST_TABS.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end
-              className={({ isActive }) =>
-                `inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? 'bg-secondary-container text-secondary-on-container' : 'text-ink-400 hover:bg-surface-800 hover:text-ink-100'}`
-              }
-            >
-              <Icon name={tab.icon} className="h-4 w-4" />
-              {tab.label}
-            </NavLink>
-          ))}
+        </header>
+        <nav ref={tabs} aria-label="Host sections" className="ui-tabs relative mb-5 mt-3">
+          {HOST_TABS.map((tab) => <NavLink key={tab.to} to={tab.to} end className="ui-tab">{t(tab.label)}</NavLink>)}
         </nav>
+        {current.to !== '/host' && <p className="mb-4 max-w-3xl text-sm text-ink-400">{current.subtitle}</p>}
         {/* Re-mount on host change so every page reloads its data for the new target. */}
         <div key={target.nodeId ?? 'local'} className="space-y-5">
           {children}

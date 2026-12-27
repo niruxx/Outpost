@@ -17,7 +17,7 @@ interface Destination {
 const EMPTY_S3 = { endpoint: 'https://s3.us-east-1.amazonaws.com', region: 'us-east-1', bucket: '', accessKeyId: '', secretAccessKey: '', prefix: 'outpost', pathStyle: true };
 const EMPTY_SFTP = { host: '', port: 22, username: '', password: '', privateKey: '', path: 'outpost-backups' };
 
-/** Configuration → Off-site backups (admins): where snapshots get copied. */
+/** Settings → Off-site backups (admins): where snapshots get copied. */
 export function OffsiteCard() {
   const toast = useToast();
   const confirm = useConfirm();

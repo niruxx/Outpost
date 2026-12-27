@@ -15,7 +15,7 @@ interface SftpView {
   me: { hasPassword: boolean; keys: KeyInfo[] };
 }
 
-/** Configuration → SFTP: the server switch (admins) and your own SFTP password and keys. */
+/** Settings → SFTP: the server switch (admins) and your own SFTP password and keys. */
 export function SftpCard({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
   const [v, setV] = useState<SftpView | null>(null);
@@ -152,7 +152,7 @@ export function SftpConnectInfo({ serverId }: { serverId: string }) {
     <div className="rounded-2xl bg-surface-850 px-4 py-3 text-xs text-ink-300">
       <span className="font-medium text-ink-100">SFTP</span> · <span className="font-mono">sftp://{info.username}@{host}:{info.port}</span>
       {!info.canWrite && ' · read-only'}
-      {!info.me.hasPassword && !info.me.keys.length && <span className="text-yellow-400"> · set an SFTP password under Configuration → SFTP first</span>}
+      {!info.me.hasPassword && !info.me.keys.length && <span className="text-yellow-400"> · set an SFTP password under Settings → SFTP first</span>}
     </div>
   );
 }

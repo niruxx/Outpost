@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
  *  - setVisibleInterval: like setInterval, but skips ticks while the tab is hidden and runs once
  *    straight away when it becomes visible again — a background tab costs nothing.
  *  - "Reduce effects": no wallpaper animation, glass blur, pulsing dots or chart animation.
- *    On by choice (Configuration → Appearance) or when the OS asks for reduced motion.
+ *    On by choice (Settings → Appearance) or when the OS asks for reduced motion.
  */
 
 export function setVisibleInterval(fn: () => void, ms: number): () => void {
@@ -53,6 +53,16 @@ export function saveEffects(mode: EffectsMode) {
     // this visit only
   }
   applyEffects(mode);
+}
+
+/** Forgets the choice, so the device's reduced-motion setting decides again. */
+export function resetEffects() {
+  try {
+    localStorage.removeItem(EFFECTS_KEY);
+  } catch {
+    // storage blocked
+  }
+  applyEffects(storedEffects());
 }
 
 export function effectsReduced(): boolean {

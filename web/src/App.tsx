@@ -89,10 +89,11 @@ function AppRoutes() {
         path="/"
         element={
           <RequireAuth>
-            <InstancesPage />
+            <InstancesPage key="overview" overview />
           </RequireAuth>
         }
       />
+      <Route path="/instances" element={<RequireAuth><InstancesPage key="instances" /></RequireAuth>} />
       <Route
         path="/instances/:serverId/*"
         element={

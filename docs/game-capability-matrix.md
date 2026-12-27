@@ -4,7 +4,7 @@ Published from passed checks on November 14, 2026 at 9:11 AM (America/Chicago).
 
 This matrix separates implemented controls from executed fixture/browser checks and live game certification. **No live game builds are certified by this publication.** A synthetic Steam `latest` fixture is not an installed build ID. A version label on a disposable record is not proof that the corresponding game ran.
 
-The panel provides this matrix under **Compatibility** and **Configuration → Operations → Game compatibility**. Each instance has a **Capabilities** tab showing its exact version/loader, host restrictions, setup requirements, permission blockers and running/stopped requirements. Unknown versions remain unverified; unsupported tabs explain the reason before mounting their controls.
+The panel provides this matrix under **Compatibility** and **Settings → Operations → Game compatibility**. Each instance has a **Capabilities** tab showing its exact version/loader, host restrictions, setup requirements, permission blockers and running/stopped requirements. Unknown versions remain unverified; unsupported tabs explain the reason before mounting their controls.
 
 ## Game, version and host OS evidence
 

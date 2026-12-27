@@ -53,7 +53,7 @@ function UserTabs({ users, selected, onSelect }: { users: ActivityUser[]; select
                 {tab.user ? (
                   <span className="relative">
                     <Avatar name={tab.user.username} className="h-6 w-6 text-[11px]" />
-                    <PresenceDot online={tab.user.online} active={tab.user.active} className="absolute -bottom-0.5 -right-0.5 ring-2 ring-surface-950 rounded-full" />
+                    <span className="absolute -bottom-0.5 -right-0.5 flex rounded-full ring-2 ring-surface-950"><PresenceDot online={tab.user.online} active={tab.user.active} /></span>
                   </span>
                 ) : (
                   <span className="flex h-6 w-6 items-center justify-center">
@@ -297,7 +297,7 @@ export function ActivityPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+      <div className="ui-page">
         <PageHeader
           title="Activity"
           subtitle="Who's signed in, what they're looking at, and every action and file change they make — live."

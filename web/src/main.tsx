@@ -2,7 +2,7 @@ import React from 'react';
 import { applyEffects, storedEffects } from './lib/perf.js';
 import ReactDOM from 'react-dom/client';
 import App from './App.js';
-import { applyTheme, applyWallpaper, storedTheme, storedWallpaper } from './lib/theme.js';
+import { applyDensity, applyTheme, applyWallpaper, storedDensity, storedTheme, storedWallpaper } from './lib/theme.js';
 import './index.css';
 import './wallpaper.css';
 import { applyWallpaperPreferences, storedWallpaperPreferences } from './lib/wallpaper.js';
@@ -18,6 +18,7 @@ if (optionalFonts) {
 
 // Before the first render, so the page never flashes the default theme.
 applyTheme(storedTheme());
+applyDensity(storedDensity());
 applyWallpaper(storedWallpaper());
 applyWallpaperPreferences(storedWallpaperPreferences());
 applyEffects(storedEffects());
