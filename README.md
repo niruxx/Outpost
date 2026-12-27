@@ -60,18 +60,18 @@ Configuration includes [Linux system Java defaults](docs/java-defaults.md) for D
 
 ### Desktop workspace
 
-![Outpost desktop dashboard showing host health, grouped navigation, search and instance controls](docs/screenshots/dashboard-desktop.png)
+![Outpost desktop overview in the black and purple Nightfall theme, showing host health, performance history, instances and recent events](docs/screenshots/dashboard-desktop.png)
 
-Host health at the top, searchable instances below, and workspace and administration tools in the sidebar.
+Host health and performance history at the top, searchable instances and recent events below, and workspace, infrastructure and administration tools in the sidebar.
 
 <details>
 <summary><b>Mobile dashboard</b></summary>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-mobile.png" alt="Outpost mobile dashboard with stacked host metrics and a navigation menu" width="360">
+  <img src="docs/screenshots/dashboard-mobile.png" alt="Outpost mobile overview with host metrics, performance history, instances and a bottom navigation bar" width="360">
 </p>
 
-The dashboard adapts to smaller screens with stacked cards and a navigation drawer.
+On phones, instances become compact cards and the main pages move to a bottom navigation bar.
 
 </details>
 
