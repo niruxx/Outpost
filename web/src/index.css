@@ -1695,9 +1695,16 @@ html[data-density='spacious'] { font-size: 17.5px; }
 
 /* Instance table: columns drop away as the table itself (not the window) narrows. */
 .ui-instance-list { container-type: inline-size; }
-@container (max-width: 1080px) { .ui-instance-list .ui-col-uptime { display: none; } }
-@container (max-width: 900px) { .ui-instance-list .ui-col-port { display: none; } }
-@container (max-width: 700px) { .ui-instance-list .ui-col-players { display: none; } }
+@container (max-width: 1200px) { .ui-instance-list .ui-col-uptime { display: none; } }
+@container (max-width: 1080px) { .ui-instance-list .ui-col-port { display: none; } }
+@container (max-width: 960px) { .ui-instance-list .ui-col-players { display: none; } }
+@container (max-width: 840px) { .ui-instance-list .ui-col-memory { display: none; } }
+@container (max-width: 700px) { .ui-instance-list .ui-col-cpu { display: none; } }
+/* Tablets: the name matters more than the artwork. Pinning stays in the row's menu. Phones have their own row. */
+@media (min-width: 768px) {
+  @container (max-width: 620px) { .ui-instance-list .ui-row-art { display: none; } }
+  @container (max-width: 520px) { .ui-instance-list .ui-row-pin { display: none; } .ui-instance-list .ui-row-actions { width: 8.25rem; } }
+}
 
 /* Settings section menu: the open section is marked only where its content is alongside. */
 @media (min-width: 1024px) {

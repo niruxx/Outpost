@@ -242,7 +242,7 @@ function ListHeader({ columns }: { columns: string[] }) {
     <div className="hidden items-center gap-4 border-b border-surface-700 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400 md:flex" aria-hidden="true">
       <span className="min-w-0 flex-1">{t('Instance')}</span>
       {INSTANCE_COLUMNS.filter((c) => columns.includes(c)).map((c) => <span key={c} className={columnClass(c)}>{t(COLUMN[c].label)}</span>)}
-      <span className="w-[11.5rem] shrink-0 text-right">{t('Actions')}</span>
+      <span className="ui-row-actions w-[11.5rem] shrink-0 text-right">{t('Actions')}</span>
     </div>
   );
 }
@@ -283,7 +283,7 @@ function ListRow(props: RowProps) {
       <div className="flex items-center gap-3 md:gap-4">
         {props.selecting && <SelectMark selected={props.selected} />}
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="relative hidden h-12 w-[5.25rem] shrink-0 items-center justify-center overflow-hidden rounded-lg sm:flex">
+          <span className="ui-row-art relative hidden h-12 w-[5.25rem] shrink-0 items-center justify-center overflow-hidden rounded-lg sm:flex">
             <GameBanner kind={kind} seed={server.id} serverId={server.id} artwork={server.banner} fade={false} />
             {!server.banner && <GameTile kind={kind} className="h-7 w-7 !rounded-md shadow-card" />}
           </span>
@@ -295,8 +295,8 @@ function ListRow(props: RowProps) {
           </div>
         </div>
         {INSTANCE_COLUMNS.filter((c) => columns.includes(c)).map((c) => <div key={c} className={`text-xs text-ink-200 ${columnClass(c)}`}>{cells[c]}</div>)}
-        <div className="relative z-10 flex shrink-0 items-center justify-end gap-1.5 md:w-[11.5rem]">
-          {!props.selecting && <PinButton {...props} className="hidden md:flex" />}
+        <div className="ui-row-actions relative z-10 flex shrink-0 items-center justify-end gap-1.5 md:w-[11.5rem]">
+          {!props.selecting && <PinButton {...props} className="ui-row-pin hidden md:flex" />}
           <Actions {...props} />
           {!props.selecting && <MoreButton items={props.menu} />}
         </div>
@@ -712,7 +712,7 @@ export function InstancesPage({ overview = false }: { overview?: boolean }) {
           </div>
         )}
 
-        <div className={overview ? 'grid items-start gap-4 min-[1600px]:grid-cols-[minmax(0,1fr)_20rem]' : ''}>
+        <div className={overview ? 'grid items-start gap-4 min-[1800px]:grid-cols-[minmax(0,1fr)_20rem]' : ''}>
         <section aria-label={t('Your instances')} className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {overview && <h2 className="mr-2 text-xl font-semibold text-ink-50">{t('Your instances')}</h2>}
