@@ -120,6 +120,8 @@ function InstanceTabs({ server }: { server: ServerRecord }) {
   const row = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const { primary, more } = instanceSections(server, isAdmin || isOwner);
+  // Absolute: a relative link here would be added to the open tab's address instead of the instance's.
+  const href = (tab: string) => `/instances/${server.id}/${tab}`;
   const current = pathname.split('/')[3] ?? 'status';
   const at = primary.findIndex((l) => l.to === current);
   const hidden = more.flatMap((g) => g.items).find((l) => l.to === current);
@@ -140,7 +142,7 @@ function InstanceTabs({ server }: { server: ServerRecord }) {
   }, [open]);
 
   const panelLink = (l: TabLink) => (
-    <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)} className={({ isActive }) => `state-layer flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-secondary-container font-medium text-secondary-on-container' : 'text-ink-200'}`}>
+    <NavLink key={l.to} to={href(l.to)} onClick={() => setOpen(false)} className={({ isActive }) => `state-layer flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-secondary-container font-medium text-secondary-on-container' : 'text-ink-200'}`}>
       <Icon name={l.icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
       <span className="min-w-0 truncate">{t(l.label)}</span>
     </NavLink>
@@ -150,7 +152,7 @@ function InstanceTabs({ server }: { server: ServerRecord }) {
     <nav ref={wrap} aria-label={t('Instance sections')} className="relative z-30 flex shrink-0 items-stretch shadow-[inset_0_-1px_0_rgb(var(--surface-700))]">
       <div ref={row} className="ui-tabs relative min-w-0 flex-1 !shadow-none">
         {primary.map((l, i) => (
-          <NavLink key={l.to} to={l.to} className={`ui-tab ${i >= PHONE_TABS ? 'max-sm:!hidden' : ''}`}>{t(l.label)}</NavLink>
+          <NavLink key={l.to} to={href(l.to)} className={`ui-tab ${i >= PHONE_TABS ? 'max-sm:!hidden' : ''}`}>{t(l.label)}</NavLink>
         ))}
       </div>
       <button
