@@ -153,6 +153,23 @@ try {
   servers.deleteServerRecord(server.id);
   await assert.rejects(fs.stat(moved.snapshots), { code: 'ENOENT' });
   console.log('Backup storage migration, snapshots, World Rewind, retention, off-site downloads, missing drives, portable export, conflicts and authorization checks passed');
+  if (process.platform !== 'win32') {
+    // A world kept on another disk through a link must be in the backup and come back on restore.
+    const linked = servers.createServerRecord({ name: 'Linked world', platform: 'java', loader: 'vanilla', version: '1.21', minMemoryMb: 128, maxMemoryMb: 512, serverPort: 25599, createdBy: admin.id });
+    const dir = paths.instanceDir(linked.id), disk = path.join(temp, 'other-disk');
+    await fs.mkdir(path.join(disk, 'region'), { recursive: true });
+    await fs.mkdir(path.join(dir, 'empty'), { recursive: true });
+    await fs.writeFile(path.join(disk, 'region', 'r.0.0.mca'), 'linked region');
+    await fs.symlink(disk, path.join(dir, 'world'));
+    await fs.symlink(dir, path.join(disk, 'loop'));
+    await fs.symlink(path.join(temp, 'missing'), path.join(dir, 'broken'));
+    const saved = await backups.createBackup(linked.id, 'linked');
+    await backups.restoreBackup(linked.id, saved.fileName);
+    assert.equal(await fs.readFile(path.join(dir, 'world', 'region', 'r.0.0.mca'), 'utf8'), 'linked region');
+    assert((await fs.stat(path.join(dir, 'empty'))).isDirectory());
+    assert(!(await fs.readdir(path.join(dir, 'world'))).includes('loop') || !(await fs.readdir(path.join(dir, 'world', 'loop'))).length);
+    assert.equal(await fs.readFile(path.join(disk, 'region', 'r.0.0.mca'), 'utf8'), 'linked region', 'restore must not touch the linked disk');
+  }
 } finally {
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   if (exported) await fs.rm(exported.filePath, { force: true });

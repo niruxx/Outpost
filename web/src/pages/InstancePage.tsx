@@ -520,7 +520,7 @@ function InstancePageInner() {
             {/* Old tab names, so existing bookmarks keep working. */}
             <Route path="settings" element={<Navigate to="../configuration" replace />} />
             <Route path="resources" element={<Navigate to="../status" replace />} />
-            <Route path="*" element={<Navigate to="status" replace />} />
+            <Route path="*" element={<Navigate to="../status" replace />} />
           </Routes>
         </motion.div>
       </div>

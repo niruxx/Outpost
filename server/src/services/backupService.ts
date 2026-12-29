@@ -51,6 +51,28 @@ function checkCoreKeeperData(directory: string) {
   }
 }
 
+/**
+ * Adds everything under dir, including the contents of links that lead outside it (a world kept
+ * on another disk, for example). adm-zip's own addLocalFolder leaves those out without an error,
+ * which would make the backup incomplete.
+ */
+function addFolderFollowingLinks(zip: AdmZip, dir: string, prefix = '', parents: string[] = []) {
+  const real = fs.realpathSync(dir);
+  if (parents.includes(real)) return; // a link back to a folder we're already inside
+  for (const name of fs.readdirSync(dir)) {
+    const file = path.join(dir, name);
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat) {
+      logger.warn(`Backup skipped a broken link or a file that was just removed: ${file}`);
+    } else if (stat.isDirectory()) {
+      zip.addFile(`${prefix}${name}/`, Buffer.alloc(0), '', stat);
+      addFolderFollowingLinks(zip, file, `${prefix}${name}/`, [...parents, real]);
+    } else if (stat.isFile()) {
+      zip.addFile(prefix + name, fs.readFileSync(file), '', stat);
+    }
+  }
+}
+
 /** Zips the entire instance directory into the server's backup folder. Skips old backup archives. */
 export async function createBackup(serverId: string, label?: string): Promise<BackupInfo> {
   const release = acquireBackupStorage(serverId);
@@ -69,7 +91,7 @@ export async function createBackup(serverId: string, label?: string): Promise<Ba
 
     const zip = new AdmZip();
     progressJob(job, 'Archiving instance files', null);
-    zip.addLocalFolder(srcDir, '', (entryPath) => !entryPath.startsWith('..' + path.sep + 'backups'));
+    addFolderFollowingLinks(zip, srcDir);
     await zip.writeZipPromise(destPath);
 
     const stat = fs.statSync(destPath);

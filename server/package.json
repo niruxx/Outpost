@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@iarna/toml": "^2.2.5",
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.7.2",
     "archiver": "^8.0.0",
     "express": "^4.21.2",
     "fast-xml-parser": "^5.12.1",
@@ -31,7 +31,6 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@types/adm-zip": "^0.5.6",
     "@types/express": "^4.17.21",
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.2",
