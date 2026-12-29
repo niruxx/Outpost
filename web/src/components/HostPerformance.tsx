@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { setVisibleInterval } from '../lib/perf.js';
 import { t } from '../i18n/index.js';
-import { hostApi } from '../state/hostTarget.js';
 import { CHART, TimeChart, type ChartPoint } from './charts.js';
 import { Card, CardTitle, Skeleton } from './ui.js';
 
@@ -17,33 +16,21 @@ export interface HostHistory {
 }
 
 /** CPU and memory history as percentages, from the recorded host metrics. */
-export function HostPerformance({ local = false, height, onLatest }: {
-  /** Always chart this panel's own host, whichever linked host the Host pages have selected. */
-  local?: boolean;
-  height?: number;
-  /** Reports the newest sample, for figures shown beside the chart. */
-  onLatest?: (latest: { cpu: number | null; memory: number | null }) => void;
-}) {
+export function HostPerformance({ height }: { height?: number }) {
   const [range, setRange] = useState<Range>('24h');
   const [data, setData] = useState<HostHistory | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    const path = `/metrics?range=${range}`;
-    const load = () => api.get<HostHistory>(local ? `/host${path}` : hostApi(path)).then((d) => {
+    const load = () => api.get<HostHistory>(`/host/metrics?range=${range}`).then((d) => {
       if (!active) return;
       setData(d);
       setError('');
-      const last = d.host[d.host.length - 1];
-      // Only a recent sample describes "now".
-      const fresh = last && d.to - last.at < 10 * 60_000;
-      onLatest?.({ cpu: fresh ? last.cpu : null, memory: fresh && last.mem_mb !== null && d.totalMemoryMb ? (last.mem_mb / d.totalMemoryMb) * 100 : null });
     }).catch((e) => active && setError(e instanceof Error ? e.message : 'Metrics history unavailable'));
     void load();
     const stop = setVisibleInterval(() => void load(), 60_000);
     return () => { active = false; stop(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range, local]);
+  }, [range]);
 
   const points = (pick: (p: HostHistory['host'][number]) => number | null): ChartPoint[] =>
     (data?.host ?? []).flatMap((p) => { const value = pick(p); return value === null || value === undefined ? [] : [{ t: p.at, value }]; });

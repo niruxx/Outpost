@@ -62,7 +62,7 @@ export function localHostContext(req: Request, _res: Response, next: NextFunctio
 /** For a linked panel (after requireNodeKey). */
 export function remoteHostContext(req: Request, _res: Response, next: NextFunction) {
   try {
-    if (getSetting(REMOTE_ADMIN_SETTING) !== '1') throw new HttpError(403, `${os.hostname()} doesn’t allow linked panels to administer it. Turn it on under Host → Overview on that host.`);
+    if (getSetting(REMOTE_ADMIN_SETTING) !== '1') throw new HttpError(403, `${os.hostname()} doesn’t allow linked panels to administer it. Turn it on under Settings → Nodes & integrations on that host.`);
     const session = req.headers['x-outpost-host-session'];
     const user = req.headers['x-outpost-acting-user'];
     const origin = req.headers['x-outpost-origin'];

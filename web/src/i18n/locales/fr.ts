@@ -265,7 +265,7 @@ export const fr: Dictionary = {
   "Settings": "Paramètres",
   "Overview": "Vue d’ensemble",
   "Workspace": "Espace de travail",
-  "Infrastructure": "Infrastructure",
+  "Metrics": "Métriques",
   "Administration": "Administration",
   "Operations": "Opérations",
   "Activity": "Activité",

@@ -22,7 +22,7 @@ npm run test:release
 
 | Check | Required assertions |
 | --- | --- |
-| Host tab navigation | 32 normal desktop transitions, 24 rapid transitions and all eight host tabs on a 390px viewport. Headings and loaded/error content must have dimensions and visible, opaque ancestors. Checks do not rely only on text existing in the DOM. Mobile content must not overflow horizontally. |
+| Metrics navigation | Eight normal and six rapid desktop transitions between Metrics and Instances, then both pages on a 390px viewport. Old `/host` links must open Metrics. Headings and loaded/error content must have dimensions and visible, opaque ancestors. Checks do not rely only on text existing in the DOM. Mobile content must not overflow horizontally. |
 | Instance navigation | Six cycles through console, backups, scheduled tasks and files. The page remains usable and leaving the console closes its socket rather than accumulating subscriptions. |
 | Reconnects | Three forced WebSocket disconnects followed by an offline/online cycle. The console must reconnect, display fresh history and avoid duplicate history/subscriptions. |
 | Slow/failing networks | Browser latency and bandwidth throttling plus a delayed file read. The global activity indicator appears and settles; controls stay visible. A forced HTTP 503 is displayed, and returning to the page reloads successfully. |
@@ -37,7 +37,7 @@ The lost-acknowledgement test also returns valid 503 responses because Chromium 
 Outputs are written to `artifacts/release-checks/` (ignored by Git):
 
 - `report.json`: pass/fail results, case durations, Node/browser/OS versions, Git revision and dirty-tree flag, transferred byte counts and recovery details.
-- `host-tabs-mobile.png` and `job-recovery.png`: successful UI checkpoints.
+- `metrics-mobile.png` and `job-recovery.png`: successful UI checkpoints.
 - `browser-failure.json` and `browser-failure.png`: page text, runtime exceptions and screenshot when a browser check fails.
 
 Each run replaces its own known artifact filenames so stale failure files are not mixed with a successful run. Failed cases return a nonzero exit code. Setup failures are failures too; a report cannot say the suite passed just because earlier cases passed.

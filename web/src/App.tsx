@@ -29,7 +29,6 @@ import { UsersPage } from './pages/UsersPage.js';
 import { AuditPage } from './pages/AuditPage.js';
 import { ActivityPage } from './pages/ActivityPage.js';
 import { ActivityTracker } from './components/ActivityTracker.js';
-import { HostOverviewPage } from './pages/HostOverviewPage.js';
 import { HostMetricsPage } from './pages/HostMetricsPage.js';
 import type { ReactNode } from 'react';
 
@@ -108,8 +107,8 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route path="/host" element={<RequireAuth><RequireAdmin><HostOverviewPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/metrics" element={<RequireAuth><RequireAdmin><HostMetricsPage /></RequireAdmin></RequireAuth>} />
+      <Route path="/host/*" element={<Navigate to="/metrics" replace />} />
+      <Route path="/metrics" element={<RequireAuth><RequireAdmin><HostMetricsPage /></RequireAdmin></RequireAuth>} />
       <Route
         path="/files/:serverId?"
         element={

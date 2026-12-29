@@ -42,7 +42,7 @@ Built with **React, TypeScript and Node.js**, Outpost uses built-in SQLite for p
 
 Admins can fine-tune each assigned user's access under **Users ? Edit user ? Instance access ? Individual configuration items**. Set general server settings and individual `server.properties` keys to **Inherit**, **Allow**, or **Deny**. Allow grants that item independently of Edit configuration; Deny locks it. Any denial also disables broader actions that could overwrite protected settings, including raw file/SFTP writes, console commands, restores, launch edits, plugins, updates and player actions. Existing scheduled jobs and programs already running on the server keep their own authority. Host-wide settings remain admin-only.
 
-The **Host** section shows the machine Outpost runs on: an overview with host name, time, power, performance profile and panel HTTPS settings, plus metrics history. It works for linked Outpost hosts too. Changes use Admin Mode; see [Host administration](docs/host-administration.md). Planned AMP-inspired features are tracked in [roadmap.md](roadmap.md).
+The **Metrics** page shows resource history for the machine Outpost runs on and for linked Outpost hosts. Panel HTTPS is under **Settings → Host & runtimes**. Host changes use Admin Mode; see [Host administration](docs/host-administration.md). Planned AMP-inspired features are tracked in [roadmap.md](roadmap.md).
 
 Each instance's **Configuration → Backup storage** can point snapshots, scheduled/pre-update backups, World Rewind and file undo copies to an external drive or another partition. Existing archives can be copied before switching; originals are kept. See the [backup storage guide](docs/backup-storage.md).
 
@@ -58,7 +58,7 @@ Configuration includes [Linux system Java defaults](docs/java-defaults.md) for D
 
 ![Outpost desktop overview in the black and purple Nightfall theme, showing host health, performance history, instances and recent events](docs/screenshots/dashboard-desktop.png)
 
-Host health and performance history at the top, searchable instances and recent events below, and workspace, infrastructure and administration tools in the sidebar.
+Host health and performance history at the top, searchable instances and recent events below, and workspace and administration tools in the sidebar.
 
 <details>
 <summary><b>Mobile dashboard</b></summary>

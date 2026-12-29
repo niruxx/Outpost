@@ -71,7 +71,7 @@ function writeFlag(key: string, on: boolean) {
 // Destinations: one list feeds the sidebar and the apps launcher
 // ---------------------------------------------------------------------------
 
-type Group = 'workspace' | 'infrastructure' | 'administration';
+type Group = 'workspace' | 'administration';
 
 interface Destination {
   to: string;
@@ -81,7 +81,7 @@ interface Destination {
   end?: boolean;
 }
 
-const GROUP_LABEL: Record<Group, string> = { workspace: 'Workspace', infrastructure: 'Infrastructure', administration: 'Administration' };
+const GROUP_LABEL: Record<Group, string> = { workspace: 'Workspace', administration: 'Administration' };
 
 /** The pages this account can open, in sidebar order. */
 function useDestinations(): Destination[] {
@@ -89,12 +89,12 @@ function useDestinations(): Destination[] {
   const admin = user?.role === 'admin';
   const list: (Destination | false)[] = [
     { to: '/', end: true, label: 'Overview', icon: 'home', group: 'workspace' },
+    admin && { to: '/metrics', label: 'Metrics', icon: 'cpu', group: 'workspace' },
     { to: '/instances', label: 'Instances', icon: 'layers', group: 'workspace' },
     { to: '/dashboard', label: 'Dashboard', icon: 'grid', group: 'workspace' },
     { to: '/files', label: 'File Management', icon: 'folder', group: 'workspace' },
     { to: '/compatibility', label: 'Compatibility', icon: 'checklist', group: 'workspace' },
     { to: '/extensions', label: 'Extensions', icon: 'plugin', group: 'workspace' },
-    admin && { to: '/host', label: 'Host', icon: 'cpu', group: 'infrastructure' },
     { to: '/configuration/operations', label: 'Operations', icon: 'node', group: 'administration' },
     { to: '/jobs', label: 'Job center', icon: 'clock', group: 'administration' },
     admin && { to: '/users', label: 'Users', icon: 'users', group: 'administration' },
@@ -293,7 +293,7 @@ interface NodeSummary {
 }
 
 /**
- * Which host you're on. Workspace pages always show this panel's own host; the Host pages can also act on a
+ * Which host you're on. Workspace pages always show this panel's own host; the Metrics page can also show a
  * linked one, so there — and only there — the picker names the linked host instead.
  */
 function HostPicker({ system }: { system: SystemInfo | null }) {
@@ -307,8 +307,8 @@ function HostPicker({ system }: { system: SystemInfo | null }) {
   const [failed, setFailed] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const admin = user?.role === 'admin';
-  const onHostPages = pathname === '/host' || pathname.startsWith('/host/');
-  const remote = onHostPages && !!target.nodeId;
+  const onMetrics = pathname === '/metrics';
+  const remote = onMetrics && !!target.nodeId;
   const name = (remote ? target.name : system?.hostname) ?? '…';
   useEffect(() => {
     if (!open) return;
@@ -319,7 +319,7 @@ function HostPicker({ system }: { system: SystemInfo | null }) {
   function choose(node: NodeSummary | null) {
     setHostTarget(node ? { nodeId: node.id, name: node.name } : { nodeId: null, name: null });
     setOpen(false);
-    navigate(onHostPages ? pathname : '/host');
+    navigate('/metrics');
   }
 
   const box = `ui-sidebar-panel ui-host-picker flex items-center gap-2.5 rounded-lg border border-surface-600 bg-surface-850 text-left text-sm font-medium text-ink-100 ${rail ? 'mx-auto h-10 w-11 justify-center' : 'h-10 w-full px-3'}`;
@@ -347,7 +347,7 @@ function HostPicker({ system }: { system: SystemInfo | null }) {
       <AnimatePresence>
         {open && (
           <Popover anchor={button.current} onClose={() => setOpen(false)} label="Hosts" width={280}>
-            <p className="px-3 pb-1.5 pt-1 text-xs text-ink-400">{t('Administer a host')}</p>
+            <p className="px-3 pb-1.5 pt-1 text-xs text-ink-400">{t('View metrics for')}</p>
             {row(!target.nodeId, system?.hostname ?? t('This host'), t('This panel'), () => choose(null), 'local')}
             {nodes?.map((n) => row(target.nodeId === n.id, n.name, n.url, () => choose(n), n.id))}
             {failed && <p className="px-3 py-2 text-xs text-red-400">{t('Linked hosts could not be loaded.')}</p>}
@@ -364,7 +364,7 @@ function HostPicker({ system }: { system: SystemInfo | null }) {
 function MainNav({ onNavigate }: { onNavigate?: () => void }) {
   const destinations = useDestinations();
   const servers = useSidebarInstances();
-  const groups: Group[] = ['workspace', 'infrastructure', 'administration'];
+  const groups: Group[] = ['workspace', 'administration'];
   return (
     // Each menu gets its own layout group: two menus on screen sharing one layoutId made framer-motion
     // treat their highlights as one element and re-animate it on every render.
@@ -665,7 +665,7 @@ function BottomNav({ open, onMore }: { open: boolean; onMore: () => void }) {
     { to: '/', label: 'Overview', icon: 'home', active: pathname === '/' },
     { to: '/instances', label: 'Instances', icon: 'layers', active: pathname.startsWith('/instances') },
     admin
-      ? { to: '/host', label: 'Host', icon: 'monitor', active: pathname === '/host' || pathname.startsWith('/host/') }
+      ? { to: '/metrics', label: 'Metrics', icon: 'cpu', active: pathname === '/metrics' }
       : { to: '/files', label: 'Files', icon: 'folder', active: pathname.startsWith('/files') },
     admin
       ? { to: '/activity', label: 'Activity', icon: 'status', active: pathname.startsWith('/activity') }

@@ -274,7 +274,7 @@ export const es: Dictionary = {
   "Settings": "Ajustes",
   "Overview": "Resumen",
   "Workspace": "Espacio de trabajo",
-  "Infrastructure": "Infraestructura",
+  "Metrics": "Métricas",
   "Administration": "Administración",
   "Operations": "Operaciones",
   "Activity": "Actividad",

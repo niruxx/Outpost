@@ -1,3 +1,5 @@
+import { LinkedPanelAccessCard } from '../components/LinkedPanelAccessCard.js';
+import { PanelHttpsCard } from '../components/PanelHttpsCard.js';
 import { SystemJavaDefaultCard } from '../components/SystemJavaDefaultCard.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import { SectionedLayout, type Section } from '../components/SectionedLayout.js';
@@ -406,10 +408,11 @@ function configurationSections(isAdmin: boolean): Section[] {
     templates: { description: 'Ready-made setups everyone can create instances from.', content: <TemplatesCard isAdmin /> },
     retention: { description: 'How long audit entries and console logs are kept.', content: <><AuditRetentionCard /><ConsoleLogRetentionCard /></> },
     host: {
-      description: 'This machine, and the runtimes instances run on.',
+      description: 'This machine, panel HTTPS, and the runtimes instances run on.',
       content: <>
         <HostCard />
         {isAdmin ? <>
+          <PanelHttpsCard />
           <SystemJavaDefaultCard />
           <JavaRuntimesCard />
           <WineCard />
@@ -423,7 +426,7 @@ function configurationSections(isAdmin: boolean): Section[] {
       description: 'Where Outpost sends alerts about crashes, backups and updates.',
       content: <NotificationsCard />,
     },
-    integrations: { description: 'Other Outpost hosts and third-party services.', content: <><NodesCard /><CurseForgeCard /></> },
+    integrations: { description: 'Other Outpost hosts and third-party services.', content: <><NodesCard /><LinkedPanelAccessCard /><CurseForgeCard /></> },
     data: { description: 'Panel export and import, and off-site copies of snapshots.', content: <><EnvironmentBackupCard /><OffsiteCard /></> },
     danger: {
       description: 'Irreversible actions for the whole panel.',

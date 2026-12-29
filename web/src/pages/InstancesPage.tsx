@@ -708,7 +708,7 @@ export function InstancesPage({ overview = false }: { overview?: boolean }) {
         {overview && (
           <div className="mb-6 space-y-3">
             <HostOverview />
-            {user?.role === 'admin' && <HostPerformance local height={120} />}
+            {user?.role === 'admin' && <HostPerformance height={120} />}
           </div>
         )}
 

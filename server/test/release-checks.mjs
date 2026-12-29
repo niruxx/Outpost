@@ -15,7 +15,7 @@ const uploadMiB = Number(process.env.OUTPOST_RELEASE_UPLOAD_MIB ?? 64);
 assert.ok(Number.isInteger(uploadMiB) && uploadMiB >= 8 && uploadMiB <= 256, 'Release upload size must be 8–256 MiB');
 const artifacts = path.resolve(process.env.OUTPOST_RELEASE_ARTIFACTS ?? 'artifacts/release-checks');
 fs.mkdirSync(artifacts, { recursive: true });
-for (const name of ['report.json', 'browser-failure.json', 'browser-failure.png', 'host-tabs-mobile.png', 'job-recovery.png']) fs.rmSync(path.join(artifacts, name), { force: true });
+for (const name of ['report.json', 'browser-failure.json', 'browser-failure.png', 'metrics-mobile.png', 'job-recovery.png']) fs.rmSync(path.join(artifacts, name), { force: true });
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-release-'));
 process.env.OUTPOST_DATA_DIR = temp;
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), node: process.version, os: process.platform, osRelease: os.release(), arch: process.arch, browser: null, uploadBytes: uploadMiB * MiB + 17, checks: [], status: 'running' };
@@ -147,18 +147,19 @@ try {
       await evaluate(`(() => {const a=[...document.querySelectorAll('a[href]')].find(e=>new URL(e.href).pathname===${JSON.stringify(route)});if(!a)throw new Error('Navigation link missing: '+${JSON.stringify(route)});a.click();})()`);
       await until(() => evaluate(`location.pathname===${JSON.stringify(route)}`), `client navigation: ${route}`);
     }
-    const hosts = [['/host', 'Overview', 'release-host'], ['/host/metrics', 'Metrics', 'CPU']];
-    await check('Repeated host-tab navigation keeps content visible', async () => {
+    const pages = [['/metrics', 'Metrics'], ['/instances', 'Instances']];
+    const shown = async (route, title) => { await link(route); await visible(title, 'nav [aria-current=page]'); if (route === '/metrics') { await visible('Metrics', 'main h1'); await visible('CPU'); } };
+    await check('Repeated Metrics navigation keeps content visible', async () => {
       await viewport(1280, 900);
-      await navigate('/host'); await text('release-host'); await text('Release fixture: HTTPS unavailable');
-      for (let cycle = 0; cycle < 4; cycle++) for (const [route, title, body] of cycle % 2 ? [...hosts].reverse() : hosts) { await link(route); await visible(title, 'main [aria-current=page]'); await visible(body); }
-      for (let cycle = 0; cycle < 3; cycle++) {
-        for (const [route] of hosts) await link(route);
-        await visible('Metrics', 'main [aria-current=page]'); await visible('CPU');
-      }
+      await navigate('/configuration?section=host'); await text('Release fixture: HTTPS unavailable');
+      await navigate('/host'); await until(() => evaluate(`location.pathname==='/metrics'`), 'old host link opens Metrics');
+      await text('release-host');
+      for (let cycle = 0; cycle < 4; cycle++) for (const [route, title] of cycle % 2 ? [...pages].reverse() : pages) await shown(route, title);
+      for (let cycle = 0; cycle < 3; cycle++) for (const [route] of [...pages].reverse()) await link(route);
+      await visible('Metrics', 'main h1'); await visible('CPU');
       await viewport(390, 844);
-      for (const [route, title, body] of hosts) { await link(route); await visible(title, 'main [aria-current=page]'); await visible(body); assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'), true, `mobile host overflow: ${route}`); }
-      await captureScreenshot(path.join(artifacts, 'host-tabs-mobile.png')); await viewport(1280, 900);
+      for (const [route, title] of [...pages].reverse()) { await shown(route, title); assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'), true, `mobile overflow: ${route}`); }
+      await captureScreenshot(path.join(artifacts, 'metrics-mobile.png')); await viewport(1280, 900);
       return { desktopTransitions: 8, rapidTransitions: 6, mobileTransitions: 2, checks: ['nonzero dimensions', 'ancestor visibility/opacity', 'success and error content', 'mobile overflow'] };
     });
     await check('Repeated instance tabs release old console sockets', async () => {

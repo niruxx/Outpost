@@ -266,7 +266,7 @@ export const pt: Dictionary = {
   "Settings": "Configurações",
   "Overview": "Visão geral",
   "Workspace": "Espaço de trabalho",
-  "Infrastructure": "Infraestrutura",
+  "Metrics": "Métricas",
   "Administration": "Administração",
   "Host": "Host",
   "Operations": "Operações",

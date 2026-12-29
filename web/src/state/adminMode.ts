@@ -17,7 +17,7 @@ export interface AdminModeStatus {
   };
 }
 
-// One shared store, so the top-bar button and the Host pages always agree.
+// One shared store, so the top-bar button and the pages that need it always agree.
 let status: AdminModeStatus | null = null;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();

@@ -9,7 +9,7 @@ import { useToast } from './Toast.js';
 /**
  * "Admin Mode" in the top bar, modelled on Cockpit's limited/administrative access switch:
  * off by default, turned on by re-entering the OS account password (sudo), and turned off
- * with one click. While it is on, changes on the Host pages run as root.
+ * with one click. While it is on, host changes run as root.
  */
 export function AdminModeButton() {
   const { user } = useAuth();

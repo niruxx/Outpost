@@ -3,8 +3,9 @@ import { fmtTime } from './HostLayout.js';
 import { Badge, Button, Card, CardTitle, ErrorText, Field, Input, Modal, Notice, Spinner } from './ui.js';
 import { useToast } from './Toast.js';
 import { api, ApiError, type UploadProgress } from '../api/client.js';
+import type { SystemInfo } from '../api/types.js';
 import { UploadTracker } from './UploadTracker.js';
-import { hostApi, useHostTarget } from '../state/hostTarget.js';
+import { useAdminMode } from '../state/adminMode.js';
 
 interface CertInfo {
   subject: string;
@@ -37,12 +38,14 @@ interface Job {
 }
 
 /** The panel's own HTTPS: certificate, port and redirect. */
-export function PanelHttpsCard({ adminMode, linux }: { adminMode: boolean; linux: boolean }) {
+export function PanelHttpsCard() {
+  const adminMode = !!useAdminMode()?.admin.active;
+  const [linux, setLinux] = useState(false);
   const [tls, setTls] = useState<Tls | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     try {
-      setTls(await api.get<Tls>(hostApi('/tls')));
+      setTls(await api.get<Tls>('/host/tls'));
       setError('');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Couldn’t load the HTTPS settings');
@@ -50,6 +53,7 @@ export function PanelHttpsCard({ adminMode, linux }: { adminMode: boolean; linux
   }, []);
   useEffect(() => {
     void load();
+    api.get<SystemInfo>('/system').then((s) => setLinux(s.platform === 'linux')).catch(() => undefined);
   }, [load]);
   if (!tls) return <Card className="p-5"><CardTitle>Panel HTTPS</CardTitle>{error ? <ErrorText>{error}</ErrorText> : <Spinner />}</Card>;
   return <TlsCard tls={tls} adminMode={adminMode} linux={linux} onChanged={load} />;
@@ -57,7 +61,6 @@ export function PanelHttpsCard({ adminMode, linux }: { adminMode: boolean; linux
 
 function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: boolean; linux: boolean; onChanged: () => Promise<void> }) {
   const toast = useToast();
-  const target = useHostTarget();
   const [port, setPort] = useState(String(tls.port));
   const [upload, setUpload] = useState(false);
   const [acme, setAcme] = useState(false);
@@ -67,7 +70,7 @@ function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: bo
 
   useEffect(() => {
     api
-      .get<Tls & { job: Job | null }>(hostApi('/tls'))
+      .get<Tls & { job: Job | null }>('/host/tls')
       .then((r) => setJob(r.job))
       .catch(() => undefined);
   }, []);
@@ -76,7 +79,7 @@ function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: bo
     if (job?.state !== 'running') return;
     const t = window.setInterval(async () => {
       try {
-        const r = await api.get<Tls & { job: Job | null }>(hostApi('/tls'));
+        const r = await api.get<Tls & { job: Job | null }>('/host/tls');
         setJob(r.job);
         if (r.job?.state === 'succeeded') {
           toast.success('Certificate issued');
@@ -91,8 +94,8 @@ function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: bo
 
   async function post(path: string, body: unknown, done: string, onProgress?: (progress: UploadProgress) => void) {
     try {
-      if (onProgress) await api.uploadJson(hostApi(path), body, onProgress);
-      else await api.post(hostApi(path), body);
+      if (onProgress) await api.uploadJson(`/host${path}`, body, onProgress);
+      else await api.post(`/host${path}`, body);
       toast.success(done);
       await onChanged();
       return true;
@@ -106,7 +109,7 @@ function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: bo
   return (
     <Card className="p-5">
       <CardTitle action={<Badge tone={tls.listening ? 'green' : tls.enabled ? 'red' : 'neutral'}>{tls.listening ? `HTTPS on ${tls.port}` : tls.enabled ? 'Not listening' : 'HTTP only'}</Badge>}>
-        Panel HTTPS{target.name ? ` (${target.name})` : ''}
+        Panel HTTPS
       </CardTitle>
       {tls.lastError && tls.enabled && <Notice tone="error">HTTPS couldn’t start: {tls.lastError}</Notice>}
       {tls.cert ? (
@@ -151,7 +154,7 @@ function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: bo
               <input type="checkbox" checked={tls.redirect} onChange={(e) => void post('/tls/options', { redirect: e.target.checked }, e.target.checked ? 'Browsers are sent to HTTPS' : 'Redirect off')} /> Send browsers on HTTP to HTTPS
             </label>
           )}
-          {tls.listening && !target.nodeId && window.location.protocol === 'http:' && (
+          {tls.listening && window.location.protocol === 'http:' && (
             <a className="text-sm text-accent-400 hover:underline" href={httpsUrl}>
               Open {httpsUrl}
             </a>
@@ -168,7 +171,7 @@ function TlsCard({ tls, adminMode, linux, onChanged }: { tls: Tls; adminMode: bo
           onClose={() => setAcme(false)}
           onStart={async (domain, email, staging) => {
             try {
-              const r = await api.post<{ job: Job }>(hostApi('/tls/acme'), { domain, email, staging });
+              const r = await api.post<{ job: Job }>('/host/tls/acme', { domain, email, staging });
               setJob(r.job);
               setAcme(false);
             } catch (err) {
