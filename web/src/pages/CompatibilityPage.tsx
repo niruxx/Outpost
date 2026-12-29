@@ -3,7 +3,7 @@ import { Layout, PageHeader } from '../components/Layout.js';
 import { Badge, Button, Card, CardTitle, ErrorText, Input, Select, Spinner } from '../components/ui.js';
 import { api } from '../api/client.js';
 import type { CapabilityMatrix } from '../api/capabilities.js';
-const names: Record<string, string> = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' };
+const names: Record<string, string> = { linux: 'Linux', win32: 'Windows' };
 export function CapabilityMatrixPanel() {
     const [data, setData] = useState<CapabilityMatrix | null>(null), [error, setError] = useState(''), [query, setQuery] = useState(''), [os, setOs] = useState(''), [version, setVersion] = useState(''), [retry, setRetry] = useState(0);
     useEffect(() => { let active = true; setError(''); api.get<CapabilityMatrix>('/game-capabilities').then(d => { if (active) {

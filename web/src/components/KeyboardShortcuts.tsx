@@ -20,7 +20,7 @@ export function KeyboardShortcuts() {
     const show = () => { setQuery(''); setOpen(true); };
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
-      const editing = (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable="true"],.monaco-editor,.xterm');
+      const editing = (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable="true"],.monaco-editor');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !e.altKey) {
         const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-save-shortcut]')].filter(b => !b.disabled && !!b.getClientRects().length && !b.closest('[hidden],[inert]'));
         if (buttons.length === 1 && !document.querySelector('[aria-modal="true"]')) { e.preventDefault(); buttons[0].click(); } return;

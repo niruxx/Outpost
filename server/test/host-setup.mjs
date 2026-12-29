@@ -11,7 +11,6 @@ const { db } = await import('../dist/db/db.js');
 const users = await import('../dist/services/userService.js');
 const { createToken } = await import('../dist/auth/tokens.js');
 const { javaRouter } = await import('../dist/routes/java.routes.js');
-const { terminalRouter } = await import('../dist/routes/terminal.routes.js');
 let server;
 try {
   for (const [release, expected] of [["ID=ubuntu\nID_LIKE=debian\n", 'debian'], ['ID=fedora\n', 'fedora'], ['ID=rocky\nID_LIKE="rhel centos fedora"\n', 'fedora'], ['ID=endeavouros\nID_LIKE=arch\n', 'arch'], ['ID=unknown\n', 'other']]) assert.equal(setup.linuxFamily(release), expected);
@@ -27,33 +26,14 @@ try {
   await assert.rejects(setup.setSystemJava('../../bad', 'arch', run), { status: 400 });
   assert.equal(calls.filter(c => c.privileged).length, before);
   assert.equal((await setup.systemJava('other', run)).supported, false);
-  assert.deepEqual(setup.terminalBuildCommands('debian')[0].args, ['install', '-y', 'python3', 'make', 'g++', 'build-essential']);
-  assert.equal(setup.terminalBuildCommands('fedora')[0].file, '/usr/bin/dnf');
-  assert.deepEqual(setup.terminalBuildCommands('arch')[0].args, ['-S', '--needed', '--noconfirm', 'python', 'base-devel']);
-  assert.equal(setup.terminalRepairPlan('win32', 'other').canInstallSystemTools, false);
-  assert(setup.terminalRepairPlan('win32', 'other').requirements.some(s => s.includes('Visual Studio')));
-  const repairs = []; let unblock;
-  const first = new Promise(resolve => { unblock = resolve; });
-  const job = setup.startTerminalRepair(false, async (command, privileged) => { repairs.push({ command, privileged }); if (repairs.length === 1) await first; return 'simulated build output'; }, async () => ({ available: true, error: null }));
-  assert.equal(job.state, 'running'); assert.throws(() => setup.startTerminalRepair(false), { status: 409 }); unblock();
-  for (let i = 0; i < 20 && job.state === 'running'; i++) await new Promise(resolve => setImmediate(resolve));
-  assert.equal(job.state, 'done'); assert.equal(repairs.length, 2); assert(repairs.every(r => !r.privileged)); assert(repairs[0].command.args.includes('--ignore-scripts')); assert(repairs[1].command.args.includes('node-pty')); assert(repairs[1].command.args.includes('--ignore-scripts=false'));
-  const failed = setup.startTerminalRepair(false, async () => { throw new Error('Simulated missing toolchain'); }, async () => ({ available: false, error: 'not installed' }));
-  for (let i = 0; i < 20 && failed.state === 'running'; i++) await new Promise(resolve => setImmediate(resolve));
-  assert.equal(failed.state, 'failed'); assert.match(failed.error, /missing toolchain/);
-  assert.throws(() => setup.startTerminalRepair('true'), { status: 400 });
 
   const admin = users.createUser('setup-owner', 'test-password', 'admin'), viewer = users.createUser('setup-viewer', 'test-password', 'viewer');
   const adminToken = createToken(admin.id, admin.username, admin.role), viewerToken = createToken(viewer.id, viewer.username, viewer.role);
-  const app = express(); app.use(express.json()); app.use('/api/java', javaRouter); app.use('/api/terminal', terminalRouter); app.use((err, _req, res, _next) => res.status(err.status ?? 500).json({ error: err.message }));
+  const app = express(); app.use(express.json()); app.use('/api/java', javaRouter); app.use((err, _req, res, _next) => res.status(err.status ?? 500).json({ error: err.message }));
   server = app.listen(0, '127.0.0.1'); await once(server, 'listening'); const base = `http://127.0.0.1:${server.address().port}/api`;
   const request = (route, token, method = 'GET', body) => fetch(base + route, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-  assert.equal((await request('/terminal/dependencies', viewerToken)).status, 403);
-  assert.equal((await request('/terminal/dependencies', adminToken)).status, 200);
-  assert.equal((await request('/terminal/dependencies/install', viewerToken, 'POST', { installSystemTools: false })).status, 403);
   assert.equal((await request('/java/system-default', viewerToken, 'PUT', { choice: java })).status, 403);
   users.updateUserRole(admin.id, 'viewer');
-  assert.equal((await request('/terminal/dependencies', adminToken)).status, 403);
   assert.equal((await request('/java/system-default', adminToken, 'PUT', { choice: java })).status, 403);
-  console.log('Distro/default-Java command selection, registered-choice enforcement, terminal dependency repair jobs and current-admin authorization passed; no host packages/defaults changed');
+  console.log('Distro/default-Java command selection, registered-choice enforcement and current-admin authorization passed; no host packages/defaults changed');
 } finally { if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } db.close(); await fs.rm(root, { recursive: true, force: true }); }

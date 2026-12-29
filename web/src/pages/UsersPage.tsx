@@ -8,7 +8,6 @@ import type { CreatablePlatform, CreationPolicy, PublicUser, Role, ServerPermiss
 import { GameTile, gameKindOf } from '../components/GameArt.js';
 import { useAuth } from '../state/AuthContext.js';
 import { THEMES } from '../lib/theme.js';
-import type { StoragePermission } from '../api/types.js';
 
 export function UsersPage() {
   const { user: me } = useAuth();
@@ -304,7 +303,6 @@ function EditUserModal({
   // null = follow the role's default creation policy
   const [configAccess, setConfigAccess] = useState<Record<string, Record<string, boolean>>>({});
   const [creation, setCreation] = useState<CreationPolicy | null>(null);
-  const [storagePermissions, setStoragePermissions] = useState<StoragePermission[]>([]);
   const [theme, setTheme] = useState<string>('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -314,7 +312,6 @@ function EditUserModal({
     if (!user) return;
     setConfigAccess(user.configAccess ?? {});
     setRole(user.role);
-    setStoragePermissions(user.storagePermissions ?? []);
     setTheme(user.theme ?? '');
     setPassword('');
     setAccess(Object.fromEntries((user.serverAccess ?? []).map((id) => [id, user.serverPermissions?.[id] ?? null])));
@@ -332,7 +329,7 @@ function EditUserModal({
         password: password || undefined,
         serverAccess: Object.entries(access).map(([serverId, permissions]) => ({ serverId, permissions, configAccess: configAccess[serverId] ?? {} })),
         theme: theme || null,
-        ...(role === 'admin' ? {} : { creation, storagePermissions }),
+        ...(role === 'admin' ? {} : { creation }),
       });
       toast.success(`Updated "${user.username}"`);
       onSaved();
@@ -368,16 +365,6 @@ function EditUserModal({
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} />
         </Field>
         {role !== 'admin' && <CreationEditor role={role} value={creation} onChange={setCreation} owned={user?.owned ?? 0} />}
-        {role !== 'admin' && <div className="space-y-3 rounded-2xl bg-surface-850 p-4">
-          <p className="text-xs font-medium text-ink-300">Host storage permissions</p>
-          <p className="text-xs text-ink-500">Host-wide disk access, separate from instance permissions. Administrators have every permission by default. Formatting, wiping and partitioning destroy data.</p>
-          <div className="flex flex-wrap gap-3">{([
-            ['view', 'View disks'], ['mount', 'Mount / unmount'], ['automount', 'Boot mounts (fstab)'], ['format', 'Format filesystems'], ['wipe', 'Wipe signatures'], ['partition', 'Initialize GPT partitions'], ['encrypt', 'LUKS encryption / passphrases'], ['lvm', 'LVM management'], ['resize', 'Resize storage'], ['raid', 'Software RAID management'], ['migrate', 'LVM extent migration'], ['crypttab', 'Encrypted boot configuration'], ['health', 'SMART health / tests'], ['erase', 'Whole-disk erasure'],
-          ] as [StoragePermission, string][]).map(([permission, label]) => <label key={permission} className="flex items-center gap-2 text-xs text-ink-200">
-            <input type="checkbox" checked={storagePermissions.includes(permission)} onChange={(e) => setStoragePermissions((current) => e.target.checked ? [...current, permission] : current.filter((item) => item !== permission))} />{label}
-          </label>)}</div>
-          <p className="text-xs text-ink-500">Any change permission also grants disk viewing. Grant these only to trusted host operators.</p>
-        </div>}
         {role !== 'admin' && <AccessEditor role={role} servers={servers} access={access} onChange={setAccess} configAccess={configAccess} onConfigChange={setConfigAccess} />}
         <ErrorText>{error}</ErrorText>
         <div className="flex justify-end gap-2">

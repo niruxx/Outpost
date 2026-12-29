@@ -10,14 +10,8 @@ import type { SystemInfo } from '../api/types.js';
 import { setHostTarget, useHostAdmin, useHostTarget } from '../state/hostTarget.js';
 
 export const HOST_TABS = [
-  { to: '/host', label: 'Overview', icon: 'monitor', subtitle: 'Identity, time, power and performance profile of this host.' },
+  { to: '/host', label: 'Overview', icon: 'monitor', subtitle: 'Identity, time, power, performance profile and panel HTTPS.' },
   { to: '/host/metrics', label: 'Metrics', icon: 'cpu', subtitle: 'Resource history for the host and its busiest services.' },
-  { to: '/host/services', label: 'Services', icon: 'list', subtitle: 'Start, stop and enable systemd services, and schedule commands with timers.' },
-  { to: '/host/software', label: 'Software', icon: 'apps', subtitle: 'Install updates and add or remove software from your distribution’s repositories.' },
-  { to: '/host/accounts', label: 'Accounts', icon: 'users', subtitle: 'Operating-system users, groups, SSH keys and login sessions.' },
-  { to: '/host/network', label: 'Networking', icon: 'network', subtitle: 'Interfaces, addresses, bonds, bridges and VLANs through NetworkManager.' },
-  { to: '/host/security', label: 'Security', icon: 'shieldCheck', subtitle: 'SELinux or AppArmor, crypto policy and the panel’s HTTPS certificate.' },
-  { to: '/host/diagnostics', label: 'Diagnostics', icon: 'warning', subtitle: 'Diagnostic reports and kernel crash dumps.' },
 ] as const;
 
 interface NodeSummary {

@@ -4,23 +4,11 @@ import { prep, db } from '../db/db.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { requestContext } from '../utils/requestContext.js';
 import { changePath } from './fileChangeService.js';
-import type { PublicUser, Role, User, StoragePermission } from '../types/index.js';
+import type { PublicUser, Role, User } from '../types/index.js';
 
 function toPublic(user: User): PublicUser {
-  const { password_hash, password_salt, totp_secret, totp_last_step, totp_recovery, storage, firewall: _legacyFirewall, ...rest } = user;
-  return { ...rest, storagePermissions: storagePermissionsOf(user) };
-}
-
-export const STORAGE_PERMISSIONS: StoragePermission[] = ['view', 'mount', 'automount', 'format', 'wipe', 'partition', 'encrypt', 'lvm', 'resize', 'raid', 'migrate', 'crypttab', 'health', 'erase'];
-export function storagePermissionsOf(user: User): StoragePermission[] {
-  if (user.role === 'admin') return [...STORAGE_PERMISSIONS];
-  try {
-    const raw = JSON.parse(user.storage || '[]');
-    return STORAGE_PERMISSIONS.filter((key) => Array.isArray(raw) && (raw.includes(key) || (key === 'view' && STORAGE_PERMISSIONS.some((known) => raw.includes(known)))));
-  } catch { return []; }
-}
-export function setStoragePermissions(id: string, permissions: StoragePermission[]) {
-  prep('UPDATE users SET storage = ? WHERE id = ?').run(JSON.stringify(permissions), id);
+  const { password_hash, password_salt, totp_secret, totp_last_step, totp_recovery, storage: _legacyStorage, firewall: _legacyFirewall, ...rest } = user;
+  return rest;
 }
 
 /** A user without credentials or 2FA secrets — safe to send to the browser. */

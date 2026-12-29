@@ -87,7 +87,6 @@ const GROUP_LABEL: Record<Group, string> = { workspace: 'Workspace', infrastruct
 function useDestinations(): Destination[] {
   const { user } = useAuth();
   const admin = user?.role === 'admin';
-  const storage = admin || !!user?.storagePermissions?.length;
   const list: (Destination | false)[] = [
     { to: '/', end: true, label: 'Overview', icon: 'home', group: 'workspace' },
     { to: '/instances', label: 'Instances', icon: 'layers', group: 'workspace' },
@@ -96,9 +95,6 @@ function useDestinations(): Destination[] {
     { to: '/compatibility', label: 'Compatibility', icon: 'checklist', group: 'workspace' },
     { to: '/extensions', label: 'Extensions', icon: 'plugin', group: 'workspace' },
     admin && { to: '/host', label: 'Host', icon: 'cpu', group: 'infrastructure' },
-    storage && { to: '/storage', label: 'Storage', icon: 'disk', group: 'infrastructure' },
-    admin && { to: '/host-files', label: 'Host Files', icon: 'storage', group: 'infrastructure' },
-    admin && { to: '/host-console', label: 'Host Console', icon: 'terminal', group: 'infrastructure' },
     { to: '/configuration/operations', label: 'Operations', icon: 'node', group: 'administration' },
     { to: '/jobs', label: 'Job center', icon: 'clock', group: 'administration' },
     admin && { to: '/users', label: 'Users', icon: 'users', group: 'administration' },

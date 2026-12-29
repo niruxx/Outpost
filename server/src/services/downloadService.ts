@@ -33,7 +33,7 @@ export type ProgressFn = (pct: number, message: string) => void;
 export type { LogFn };
 
 function describeHost(): string {
-  const osName = process.platform === 'win32' ? 'Windows' : process.platform === 'darwin' ? 'macOS' : 'Linux';
+  const osName = process.platform === 'win32' ? 'Windows' : 'Linux';
   return `${osName} (${process.platform}/${process.arch})`;
 }
 
@@ -126,8 +126,8 @@ export interface InstallResult {
 }
 
 /** Downloads Terraria's dedicated server directly from terraria.org (no Steam login needed) and
- *  flattens the right platform's files (TerrariaServer.exe / TerrariaServer.bin.x86_64 / the
- *  macOS .app bundle) up to instanceDir's root, discarding the other two platforms' copies. The
+ *  flattens the right platform's files (TerrariaServer.exe / TerrariaServer.bin.x86_64) up
+ *  to instanceDir's root, discarding the other two platforms' copies. The
  *  zip's top-level folder is named after the current version (e.g. "1458/"), so this discovers
  *  that name at extraction time rather than assuming one. */
 async function installTerraria(instanceDir: string, onLog?: LogFn): Promise<void> {
@@ -153,7 +153,7 @@ async function installTerraria(instanceDir: string, onLog?: LogFn): Promise<void
   const versionDir = versionDirs[0];
   if (!versionDir) throw new Error('Terraria server zip did not contain the expected version folder');
 
-  const platformFolder = process.platform === 'win32' ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux';
+  const platformFolder = process.platform === 'win32' ? 'Windows' : 'Linux';
   const sourceDir = path.join(stagingDir, versionDir, platformFolder);
   if (!fs.existsSync(sourceDir)) {
     throw new Error(`Terraria server zip had no "${platformFolder}" folder for this host's platform`);
@@ -163,7 +163,7 @@ async function installTerraria(instanceDir: string, onLog?: LogFn): Promise<void
   fs.rmSync(stagingDir, { recursive: true, force: true });
 
   if (process.platform === 'win32') {
-    // Unlike the Linux/Mac builds (which bundle the self-contained FNA runtime), the Windows
+    // Unlike the Linux build (which bundles the self-contained FNA runtime), the Windows
     // server .exe links against the old Microsoft XNA Framework 4.0 redistributable and does not
     // bundle it — it's not present after this extraction and must be installed separately, or the
     // server will fail immediately with a FileNotFoundException for Microsoft.Xna.Framework.

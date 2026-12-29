@@ -8,7 +8,7 @@
   <img alt="React 18" src="https://img.shields.io/badge/React-18-61dafb?style=flat-square&logo=react&logoColor=white&labelColor=1d211b">
   <img alt="SQLite (built in)" src="https://img.shields.io/badge/SQLite-built--in-78dc77?style=flat-square&logo=sqlite&logoColor=white&labelColor=1d211b">
   <img alt="Material 3 dark" src="https://img.shields.io/badge/UI-Material%203%20dark-a1ced7?style=flat-square&logo=materialdesign&logoColor=white&labelColor=1d211b">
-  <img alt="Linux · Windows · macOS" src="https://img.shields.io/badge/Linux%20·%20Windows%20·%20macOS-ecc65c?style=flat-square&labelColor=1d211b">
+  <img alt="Linux · Windows" src="https://img.shields.io/badge/Linux%20·%20Windows-ecc65c?style=flat-square&labelColor=1d211b">
 </p>
 
 <h3 align="center">Your self-hosted panel for dedicated game servers.</h3>
@@ -42,19 +42,15 @@ Built with **React, TypeScript and Node.js**, Outpost uses built-in SQLite for p
 
 Admins can fine-tune each assigned user's access under **Users ? Edit user ? Instance access ? Individual configuration items**. Set general server settings and individual `server.properties` keys to **Inherit**, **Allow**, or **Deny**. Allow grants that item independently of Edit configuration; Deny locks it. Any denial also disables broader actions that could overwrite protected settings, including raw file/SFTP writes, console commands, restores, launch edits, plugins, updates and player actions. Existing scheduled jobs and programs already running on the server keep their own authority. Host-wide settings remain admin-only.
 
-The admin sidebar also includes **Host Console** for interactive host-wide shell sessions. Choose the service account, root, or a named OS user on Unix; Windows uses the service account's PowerShell. See the [host console guide](docs/host-console.md). The **Host** section brings Cockpit-style administration into the panel: an overview with hostname, time, power and tuned settings; metrics history; services and timers; software updates and an app browser; accounts; networking with automatic rollback; security (SELinux/AppArmor, crypto policy, panel HTTPS); and diagnostics (sos, kdump). It can administer linked Outpost hosts too. Changes use Admin Mode; see [Host administration](docs/host-administration.md). Planned AMP-inspired features are tracked in [roadmap.md](roadmap.md).
+The **Host** section shows the machine Outpost runs on: an overview with host name, time, power, performance profile and panel HTTPS settings, plus metrics history. It works for linked Outpost hosts too. Changes use Admin Mode; see [Host administration](docs/host-administration.md). Planned AMP-inspired features are tracked in [roadmap.md](roadmap.md).
 
 Each instance's **Configuration → Backup storage** can point snapshots, scheduled/pre-update backups, World Rewind and file undo copies to an external drive or another partition. Existing archives can be copied before switching; originals are kept. See the [backup storage guide](docs/backup-storage.md).
-
-The sidebar's **Storage** page manages Linux disks, filesystem formatting, mounting, UUID-based boot mounts in `fstab`, signature wiping and basic GPT initialization. Administrators have access by default; other users need explicit permissions under Users. See the [storage setup and permissions guide](docs/storage.md).
-
-Storage also includes LUKS2 creation/unlocking/locking and passphrase changes, LVM PV/VG/LV creation and renaming, thin pools/snapshots, partition growth and supported ext4 shrinking. See the [advanced storage guide](docs/advanced-storage.md) for resize ordering, permissions and helper upgrades.
 
 Manage virtual machines, Docker and Podman workloads, and firewall rules directly on the host. Upgrading preserves existing host workloads, firewall rules, and legacy container instance data.
 
 ## Screenshots
 
-Configuration includes [Linux system Java defaults](docs/java-defaults.md) for Debian, Fedora and Arch. Host Console explains missing dependencies in a popup with automatic native-backend repair; see the [host console guide](docs/host-console.md). Admins can remove stopped VM entries while retaining their disks and firmware/TPM state.
+Configuration includes [Linux system Java defaults](docs/java-defaults.md) for Debian, Fedora and Arch. Admins can remove stopped VM entries while retaining their disks and firmware/TPM state.
 
 **Operations** adds fleet inventory and instance placement across registered hosts, primary IP/port allocation pools, personal Steam accounts with Steam Guard, and CurseForge server modpack installation. Instance **Tasks & Automation** supports player/state rules and authenticated incoming webhooks; the CS2 tab includes match plans, rotation, SourceTV demos and player kick/ban controls. See the [operations guide](docs/operations.md) for setup and supported limits.
 
@@ -91,47 +87,23 @@ On phones, instances become compact cards and the main pages move to a bottom na
 > ```
 >
 
-### File structure, per-OS server management and Node.js
+### File structure and per-OS server management
 
-Run `./install.sh --guide` (Linux/macOS/Git Bash) or `.\install.ps1 --guide` / `install.cmd --guide` (Windows) to print the [file structure and server management guide](docs/server-management.md) without installing anything. It covers launchd/systemd/Task Scheduler, panel versus game-instance controls, data/backup locations, macOS Node.js commands and troubleshooting. The root update/uninstall launchers also accept `--guide`.
-
-#### macOS temperature sensors
-
-CPU/GPU temperature readings now support the optional [smctemp helper](https://github.com/narugit/smctemp) on Intel and Apple Silicon. Follow the [setup instructions](docs/server-management.md#macos-temperature-sensors) to build it with Xcode tools into `~/.local/bin`, without Homebrew. Readings appear under **Host overview / Temperatures**. Outpost reports unavailable readings explicitly and never uses sudo or changes fan settings. RAM/drive temperatures are not provided by this macOS backend.
-
-#### Node.js on macOS
-
-Node.js runs the panel; Java runs Minecraft. The installer uses a compatible existing Node or an official prebuilt runtime under `~/.local/share/outpost/node/`. Open a new Terminal after accepting the `~/.zprofile` change, then check:
-
-```bash
-node --version
-npm --version
-node -p 'process.platform + " " + process.arch'
-```
-
-From the checkout, use `npm run setup`, `npm run build`, and `npm start` for a foreground panel, or `npm run dev` for development. Stop the login agent before starting another panel. See the [Node.js guide](docs/server-management.md#nodejs-commands-on-macos) if `node` is not on PATH.
-
-The macOS installer now checks readiness directly on `127.0.0.1` without a proxy and correctly treats a successful retry as success. If a previous installer printed a failure while the log said the panel was listening, confirm current health with `curl --noproxy '*' -fsS http://127.0.0.1:8642/api/health` (substitute your configured port). Node 22's experimental SQLite warning is informational.
+Run `./install.sh --guide` (Linux/Git Bash) or `.\install.ps1 --guide` / `install.cmd --guide` (Windows) to print the [file structure and server management guide](docs/server-management.md) without installing anything. It covers systemd/Task Scheduler, panel versus game-instance controls, data/backup locations and troubleshooting. The root update/uninstall launchers also accept `--guide`.
 
 Install, update and uninstall entry points live in platform-specific directories:
 
 ```text
 dist/
   linux/    install.sh   update.sh   uninstall.sh
-  macos/    install.sh   update.sh   uninstall.sh
   windows/  install.ps1  update.ps1  uninstall.ps1
 ```
 
-Use `./install.sh`, `./update.sh` or `./uninstall.sh` on Linux/macOS (or Git Bash on Windows). These detect the OS and forward arguments to its script. In Windows PowerShell use `.\install.ps1`, `.\update.ps1` or `.\uninstall.ps1`; Command Prompt has matching `.cmd` launchers. The old `install-macos.sh` command remains a compatibility wrapper. Run any entry point with `--help` for that platform's options.
+Use `./install.sh`, `./update.sh` or `./uninstall.sh` on Linux (or Git Bash on Windows). These detect the OS and forward arguments to its script. In Windows PowerShell use `.\install.ps1`, `.\update.ps1` or `.\uninstall.ps1`; Command Prompt has matching `.cmd` launchers. Run any entry point with `--help` for that platform's options.
 
-Windows setup requires Windows PowerShell, WinGet for missing Node.js/Java packages, and Git for updates. It installs Node.js LTS and Java 21/25, builds the panel, and offers a per-user login task. Additional Java versions can be installed through Outpost's runtime manager. It does not configure a container engine. Optional native modules may require Windows build tools; see [Host Console dependencies](docs/host-console.md).
+Windows setup requires Windows PowerShell, WinGet for missing Node.js/Java packages, and Git for updates. It installs Node.js LTS and Java 21/25, builds the panel, and offers a per-user login task. Additional Java versions can be installed through Outpost's runtime manager. It does not configure a container engine.
 
-macOS/Windows updates back up data before pulling with `--ff-only` and rebuilding; commit or stash local edits first. Stop any separately launched foreground process before updating or uninstalling. Their uninstallers retain data and shared dependencies by default; `--purge` requires typing `delete`, and external data paths are retained for manual cleanup. Linux retains its existing richer distro, systemd, backup and package-removal workflows. Platform options differ; check `--help` before reusing flags between operating systems.
-
-> [!TIP]
-> On **macOS (Intel and Apple Silicon)**, `./install.sh` currently targets **Minecraft Java servers**. It installs prebuilt Node.js and checksum-verified Temurin JDKs 8, 11, 17, 21 and 25, plus legacy Java 16 where available, builds and verifies the panel, and can run it at login with launchd. JDKs live in `server/data/runtimes` (or `$DATA_DIR/runtimes`) and are selected per instance by Outpost. Existing managed runtimes are reused. No Homebrew, container engine, SteamCMD or Wine is installed.
-
-> Intel Macs are detected automatically; no `--intel` option is needed. Run `./install.sh -y` for unattended setup, or `--no-java` to skip runtime downloads. Legacy Java 16 may be unavailable on some architectures; the installer reports this explicitly. SteamCMD/Wine games, Bedrock and broader macOS host features are planned for later phases; their existing UI entries do not imply macOS compatibility.
+Windows updates back up data before pulling with `--ff-only` and rebuilding; commit or stash local edits first. Stop any separately launched foreground process before updating or uninstalling. The Windows uninstaller retains data and shared dependencies by default; `--purge` requires typing `delete`, and external data paths are retained for manual cleanup. Linux retains its existing richer distro, systemd, backup and package-removal workflows. Platform options differ; check `--help` before reusing flags between operating systems.
 
 ```bash
 git clone <this-repo-url> Outpost && cd Outpost
@@ -611,23 +583,22 @@ Every CS2 instance gets a **CS2** tab. Settings are written to `game/csgo/cfg/ou
 ## 🛠️ Operations
 
 <details>
-<summary><b>🧰 Manual install</b> — Windows · Linux · macOS</summary>
+<summary><b>🧰 Manual install</b> — Windows · Linux</summary>
 <br>
 
-| | 🪟 Windows | 🐧 Debian/Ubuntu | 🍎 macOS |
-|---|---|---|---|
-| **Node.js 22.5+** | `winget install OpenJS.NodeJS.LTS` | `curl -fsSL https://deb.nodesource.com/setup_22.x \| sudo bash -` → `sudo apt install -y nodejs` | `brew install node` |
-| **Java 21+** | `winget install EclipseAdoptium.Temurin.21.JDK` | `sudo apt install -y openjdk-21-jre-headless` (`-jdk` for Spigot) | `brew install openjdk@21` |
-| **Git** *(Spigot)* | `winget install Git.Git` | `sudo apt install -y git` | `brew install git` |
+| | 🪟 Windows | 🐧 Debian/Ubuntu |
+|---|---|---|
+| **Node.js 22.5+** | `winget install OpenJS.NodeJS.LTS` | `curl -fsSL https://deb.nodesource.com/setup_22.x \| sudo bash -` → `sudo apt install -y nodejs` |
+| **Java 21+** | `winget install EclipseAdoptium.Temurin.21.JDK` | `sudo apt install -y openjdk-21-jre-headless` (`-jdk` for Spigot) |
+| **Git** *(Spigot)* | `winget install Git.Git` | `sudo apt install -y git` |
 
 Then `npm run setup`, `npm run build`, `npm start`. For development with hot reload: `npm run dev` (API on `:8642`, UI on **http://localhost:5173**).
 
 - 🪟 Can't reach the panel from another device? Allow TCP `8642` in **Windows Defender Firewall → Inbound Rules**.
-- 🍎 Gatekeeper may ask about `bedrock_server` or a downloaded jar once — approve it in **System Settings → Privacy & Security**.
 </details>
 
 <details>
-<summary><b>🔁 Running 24/7</b> — pm2 · systemd · Windows service · launchd</summary>
+<summary><b>🔁 Running 24/7</b> — pm2 · systemd · Windows service</summary>
 <br>
 
 **🅰️ pm2** (any OS)
@@ -677,22 +648,6 @@ Packages for other distros: 🏔️ `pacman -S nodejs npm git jdk21-openjdk` · 
 Allow the game ports and protocols listed on each instance’s Status tab in the host firewall. Keep the panel port (8642 by default) accessible to administrators. Router or cloud forwarding is configured separately.
 
 **🪟 Windows service** — with [NSSM](https://nssm.cc/download): `nssm install Outpost` → Path `C:\Program Files\nodejs\node.exe`, Startup directory = the Outpost folder, Arguments `server\dist\index.js` → `nssm start Outpost`.
-
-**🍎 launchd** — easiest: run `./install.sh` and answer yes to the background service. To write it by hand, `~/Library/LaunchAgents/com.outpost.panel.plist` (use `/opt/homebrew/bin/npm` on Apple Silicon, and add `EnvironmentVariables` → `PATH` containing that folder, because launchd doesn't load your shell profile):
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>Label</key><string>com.outpost.panel</string>
-  <key>ProgramArguments</key><array><string>/usr/local/bin/npm</string><string>start</string></array>
-  <key>WorkingDirectory</key><string>/path/to/Outpost</string>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-</dict></plist>
-```
-
-then `launchctl load ~/Library/LaunchAgents/com.outpost.panel.plist`.
 
 > [!NOTE]
 > These keep the *panel* running. Whether an instance starts with it is the **“Automatically start this instance when the panel boots”** box in its **Configuration**.
@@ -875,8 +830,6 @@ Features other game panels (Pterodactyl, AMP, Crafty, PufferPanel) have that Out
 - [ ] 🎟️ **Reserved slots & whitelist** — SteamID lists for private or pug servers
 
 <p align="center"><sub>Made with 💚 for people who'd rather play than SSH.</sub></p>
-
-Advanced host storage includes software RAID, PV extent migration, LUKS2 keyslot/crypttab management, supported encrypted ext4 shrinking, SMART self-tests and disk erasure. See [supported workflows and limitations](docs/expert-storage.md).
 
 Optional [ClamAV malware protection](docs/antivirus.md) adds upload-time scanning, live mod/plugin-folder monitoring, private blocked-upload quarantine, manual and scheduled instance scans, signature readiness checks and security holds. Configure it under **Settings → Operations → Antivirus** after installing ClamAV on the host.
 

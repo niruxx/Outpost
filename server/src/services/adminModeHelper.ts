@@ -1,19 +1,16 @@
 /**
- * Privileged helper for the Host File Manager's Admin Mode (compare Cockpit's privileged bridge).
+ * Privileged helper for Admin Mode (compare Cockpit's privileged bridge).
  *
  * Started by Outpost through `sudo`, it reads one JSON request per line on stdin and answers one
  * JSON line per request on stdout (plus `{id, progress}` lines while long operations run). It only
- * performs the operations in HOST_FILE_OPS and HOST_ADMIN_OPS, imports nothing from the panel (no
+ * performs the operations in HOST_ADMIN_OPS, imports nothing from the panel (no
  * database, no secrets) and exits when Outpost closes its stdin.
  */
 import readline from 'node:readline';
-import { HOST_FILE_OPS, HostFileError } from './hostFileOps.js';
+import { HostOpError } from './hostOpError.js';
 import { HOST_ADMIN_OPS } from './hostAdminOps.js';
 
-const OPS: Record<string, (args: unknown, emit: (chunk: string) => void) => Promise<unknown>> = {
-  ...(HOST_FILE_OPS as unknown as Record<string, (args: unknown) => Promise<unknown>>),
-  ...(HOST_ADMIN_OPS as unknown as Record<string, (args: unknown, emit: (chunk: string) => void) => Promise<unknown>>),
-};
+const OPS = HOST_ADMIN_OPS as unknown as Record<string, (args: unknown, emit: (chunk: string) => void) => Promise<unknown>>;
 
 const write = (message: object) => process.stdout.write(`${JSON.stringify(message)}\n`);
 
@@ -42,7 +39,7 @@ lines.on('line', (line) => {
     .then(() => op(request.args ?? {}, emit))
     .then(
       (result) => write({ id, ok: true, result: result ?? null }),
-      (err) => write({ id, ok: false, status: err instanceof HostFileError ? err.status : 500, error: err instanceof Error ? err.message : 'Operation failed' })
+      (err) => write({ id, ok: false, status: err instanceof HostOpError ? err.status : 500, error: err instanceof Error ? err.message : 'Operation failed' })
     )
     .finally(() => {
       inFlight--;

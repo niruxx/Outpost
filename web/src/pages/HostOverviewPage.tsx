@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { PanelHttpsCard } from '../components/PanelHttpsCard.js';
 import { HostPerformance } from '../components/HostPerformance.js';
 import { CHART, MiniBar } from '../components/charts.js';
 import { Icon, type IconName } from '../components/icons.js';
@@ -198,10 +198,6 @@ export function HostOverviewPage() {
             <div className="min-w-0 space-y-4">
               <HostFacts data={data} metrics={metrics} />
               <HostPerformance onLatest={setLatest} />
-              <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                {data.linux && <ServicesSummary />}
-                {!target.nodeId && <StorageSummary />}
-              </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
             <Card className="p-5">
@@ -340,11 +336,7 @@ export function HostOverviewPage() {
                 <CardTitle action={data.tuned.active && <Badge tone="green">{data.tuned.active}</Badge>}>Performance profile</CardTitle>
                 {!data.tuned.installed ? (
                   <p className="text-sm text-ink-400">
-                    Performance profiles use <code>tuned</code>, which isn’t installed. Install the <b>tuned</b> package from{' '}
-                    <Link className="text-accent-400 hover:underline" to="/host/software">
-                      Software
-                    </Link>
-                    , then start it from Services.
+                    Performance profiles use <code>tuned</code>, which isn’t installed. Install the <b>tuned</b> package on the host and start its service to use them.
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -369,6 +361,10 @@ export function HostOverviewPage() {
                 )}
               </Card>
             )}
+
+            <div className="lg:col-span-2">
+              <PanelHttpsCard adminMode={adminMode} linux={data.linux} />
+            </div>
 
             {!target.nodeId && remoteAccess !== null && (
               <Card className="p-5 lg:col-span-2">
@@ -426,83 +422,6 @@ function HostFacts({ data, metrics }: { data: Overview; metrics: SystemMetrics |
           </div>
         ))}
       </dl>
-    </Card>
-  );
-}
-
-const TH = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-400';
-const SummaryLink = ({ to, children }: { to: string; children: string }) => <Link to={to} className="text-xs font-medium text-accent-400 hover:underline">{children} →</Link>;
-
-interface Unit { unit: string; description: string; active: string; sub: string }
-
-/** Failed services first, then a few running ones; the full list and its controls are on Services. */
-function ServicesSummary() {
-  const [state, setState] = useState<{ units: Unit[]; reason: string | null } | null>(null);
-  useEffect(() => {
-    api.get<{ available: boolean; reason: string | null; units: Unit[] }>(hostApi('/services?type=service'))
-      .then((r) => setState({ units: r.units, reason: r.available ? null : r.reason ?? 'Services are unavailable on this host.' }))
-      .catch((err) => setState({ units: [], reason: err instanceof ApiError ? err.message : 'Couldn’t load services' }));
-  }, []);
-  const failed = state?.units.filter((u) => u.active === 'failed') ?? [];
-  const running = state?.units.filter((u) => u.active === 'active' && u.sub === 'running') ?? [];
-  const rows = [...failed, ...running].slice(0, Math.max(6, Math.min(failed.length, 12)));
-  return (
-    <Card className="min-w-0 p-4 sm:p-5">
-      <CardTitle action={<SummaryLink to="/host/services">Manage services</SummaryLink>}>System services</CardTitle>
-      {!state ? <Spinner /> : state.reason ? <p className="text-sm text-ink-400">{state.reason}</p> : (
-        <>
-          <p className="mb-2 text-xs text-ink-400">{running.length} running · {failed.length} failed</p>
-          <table className="w-full table-fixed text-sm">
-            <thead><tr className="border-b border-surface-700"><th className={TH}>Service</th><th className={`${TH} w-28`}>Status</th><th className={`${TH} hidden sm:table-cell`}>Description</th></tr></thead>
-            <tbody className="divide-y divide-surface-700">
-              {rows.map((u) => (
-                <tr key={u.unit}>
-                  <td className="truncate px-3 py-2.5 text-ink-50" title={u.unit}>{u.unit.replace(/\.service$/, '')}</td>
-                  <td className="px-3 py-2.5"><Badge tone={u.active === 'failed' ? 'red' : 'green'}>● {u.active === 'failed' ? 'Failed' : 'Running'}</Badge></td>
-                  <td className="hidden truncate px-3 py-2.5 text-ink-300 sm:table-cell" title={u.description}>{u.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </Card>
-  );
-}
-
-interface StorageDevice { path: string; filesystem: string; size: number; mountpoints: string[]; children: StorageDevice[] }
-
-/** Mounted filesystems on this host. Formatting, mounting and the rest stay on the Storage page. */
-function StorageSummary() {
-  const [state, setState] = useState<{ devices: StorageDevice[]; error: string | null } | null>(null);
-  useEffect(() => {
-    api.get<{ available: boolean; error: string | null; devices: StorageDevice[] }>('/storage')
-      .then((r) => setState({ devices: r.devices, error: r.available ? null : r.error ?? 'Storage details are unavailable on this host.' }))
-      .catch((err) => setState({ devices: [], error: err instanceof ApiError ? err.message : 'Couldn’t load storage' }));
-  }, []);
-  const mounted = new Map<string, StorageDevice>();
-  const walk = (list: StorageDevice[]) => list.forEach((d) => { if (d.mountpoints.length) mounted.set(d.path, d); walk(d.children); });
-  walk(state?.devices ?? []);
-  const rows = [...mounted.values()];
-  return (
-    <Card className="min-w-0 p-4 sm:p-5">
-      <CardTitle action={<SummaryLink to="/storage">Manage storage</SummaryLink>}>Storage overview</CardTitle>
-      {!state ? <Spinner /> : state.error ? <p className="text-sm text-ink-400">{state.error}</p> : !rows.length ? <p className="text-sm text-ink-400">No mounted filesystems reported.</p> : (
-        <table className="w-full table-fixed text-sm">
-          <thead><tr className="border-b border-surface-700"><th className={TH}>Device</th><th className={`${TH} hidden sm:table-cell`}>Filesystem</th><th className={TH}>Mount point</th><th className={`${TH} w-24`}>Capacity</th></tr></thead>
-          <tbody className="divide-y divide-surface-700">
-            {rows.slice(0, 8).map((d) => (
-              <tr key={d.path}>
-                <td className="truncate px-3 py-2.5 font-mono text-[13px] text-ink-50" title={d.path}>{d.path.replace(/^\/dev\//, '')}</td>
-                <td className="hidden px-3 py-2.5 text-ink-300 sm:table-cell">{d.filesystem || '—'}</td>
-                <td className="truncate px-3 py-2.5 font-mono text-[13px] text-ink-300" title={d.mountpoints.join(', ')}>{d.mountpoints.join(', ')}</td>
-                <td className="px-3 py-2.5 tabular-nums text-ink-300">{formatBytes(d.size)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {rows.length > 8 && <p className="mt-2 text-xs text-ink-400">{rows.length - 8} more on the Storage page.</p>}
     </Card>
   );
 }

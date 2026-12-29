@@ -25,23 +25,13 @@ import { InstancesPage } from './pages/InstancesPage.js';
 import { InstancePage } from './pages/InstancePage.js';
 import { ConfigurationPage } from './pages/ConfigurationPage.js';
 import { FileManagerPage } from './pages/FileManagerPage.js';
-import { StoragePage } from './pages/StoragePage.js';
 import { UsersPage } from './pages/UsersPage.js';
 import { AuditPage } from './pages/AuditPage.js';
 import { ActivityPage } from './pages/ActivityPage.js';
 import { ActivityTracker } from './components/ActivityTracker.js';
-import { ServicesPage } from './pages/ServicesPage.js';
-import { SoftwarePage } from './pages/SoftwarePage.js';
 import { HostOverviewPage } from './pages/HostOverviewPage.js';
 import { HostMetricsPage } from './pages/HostMetricsPage.js';
-import { HostAccountsPage } from './pages/HostAccountsPage.js';
-import { HostNetworkPage } from './pages/HostNetworkPage.js';
-import { HostSecurityPage } from './pages/HostSecurityPage.js';
-import { HostDiagnosticsPage } from './pages/HostDiagnosticsPage.js';
 import type { ReactNode } from 'react';
-import { lazy, Suspense } from 'react';
-
-const HostTerminalPage = lazy(() => import('./pages/HostTerminalPage.js').then((module) => ({ default: module.HostTerminalPage })));
 
 function FullScreenLoader() {
   return (
@@ -110,8 +100,6 @@ function AppRoutes() {
       <Route path="/jobs" element={<RequireAuth><JobsPage /></RequireAuth>} />
       <Route path="/operations" element={<Navigate to="/configuration/operations" replace />} />
       <Route path="/configuration/operations" element={<RequireAuth><OperationsPage /></RequireAuth>} />
-      <Route path="/storage" element={<RequireAuth><StoragePage /></RequireAuth>} />
-      <Route path="/host-console" element={<RequireAuth><RequireAdmin><Suspense fallback={<FullScreenLoader />}><HostTerminalPage /></Suspense></RequireAdmin></RequireAuth>} />
       <Route
         path="/configuration"
         element={
@@ -122,15 +110,6 @@ function AppRoutes() {
       />
       <Route path="/host" element={<RequireAuth><RequireAdmin><HostOverviewPage /></RequireAdmin></RequireAuth>} />
       <Route path="/host/metrics" element={<RequireAuth><RequireAdmin><HostMetricsPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/services" element={<RequireAuth><RequireAdmin><ServicesPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/software" element={<RequireAuth><RequireAdmin><SoftwarePage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/accounts" element={<RequireAuth><RequireAdmin><HostAccountsPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/network" element={<RequireAuth><RequireAdmin><HostNetworkPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/security" element={<RequireAuth><RequireAdmin><HostSecurityPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/host/diagnostics" element={<RequireAuth><RequireAdmin><HostDiagnosticsPage /></RequireAdmin></RequireAuth>} />
-      <Route path="/services" element={<Navigate to="/host/services" replace />} />
-      <Route path="/software" element={<Navigate to="/host/software" replace />} />
-      <Route path="/host-files" element={<RequireAuth><RequireAdmin><FileManagerPage host /></RequireAdmin></RequireAuth>} />
       <Route
         path="/files/:serverId?"
         element={

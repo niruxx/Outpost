@@ -147,8 +147,6 @@ export function CommandPalette() {
       [admin, 'Permissions inspector', 'shieldCheck', '/configuration/operations?section=permissions', 'user access allowed blocked why'],
       [admin, 'Antivirus', 'shieldCheck', '/configuration/operations?section=antivirus', 'malware upload protection quarantine clamav scan schedule'],
       [true, 'File Management', 'folder', '/files', 'files browser'],
-      [admin || !!user.storagePermissions?.length, 'Storage', 'storage', '/storage', 'disks lvm raid luks'],
-      [admin, 'Host Console', 'console', '/host-console', 'terminal shell ssh'],
       [true, 'Settings', 'settings', '/configuration', 'configuration preferences'],
       [true, 'Operations', 'node', '/configuration/operations', 'fleet hosts allocations steam'],
       [admin, 'Users', 'users', '/users', 'accounts permissions'],

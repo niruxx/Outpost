@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { isIP } from 'node:net';
-import { HostFileError } from './hostFileOps.js';
-import { runCommand } from './hostSystemOps.js';
+import { HostOpError } from './hostOpError.js';
+import { runCommand } from './hostCommand.js';
 
 export const TIMESYNCD_DROPIN = '/etc/systemd/timesyncd.conf.d/50-outpost.conf';
 export const CHRONY_SOURCES_NAME = 'outpost.sources';
@@ -17,26 +17,26 @@ const NTP_HOST_RE = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?
 
 async function must(cmd: string, args: string[]) {
   const r = await runCommand(cmd, args, { timeoutMs: 60_000 });
-  if (r.code !== 0) throw new HostFileError(r.code === null ? 502 : 422, `${cmd}: ${(r.stderr || r.stdout).trim().split('\n').pop() || `exit ${r.code}`}`);
+  if (r.code !== 0) throw new HostOpError(r.code === null ? 502 : 422, `${cmd}: ${(r.stderr || r.stdout).trim().split('\n').pop() || `exit ${r.code}`}`);
   return r;
 }
 
 export function assertHostname(v: unknown): string {
-  if (typeof v !== 'string' || !HOSTNAME_RE.test(v)) throw new HostFileError(400, 'A host name may use letters, digits and "-", with dots between labels');
+  if (typeof v !== 'string' || !HOSTNAME_RE.test(v)) throw new HostOpError(400, 'A host name may use letters, digits and "-", with dots between labels');
   return v;
 }
 
 export function assertTimezone(v: unknown, zoneinfo = '/usr/share/zoneinfo'): string {
-  if (typeof v !== 'string' || !/^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(v)) throw new HostFileError(400, 'Invalid time zone');
-  if (!fs.existsSync(path.join(zoneinfo, v))) throw new HostFileError(400, `Unknown time zone ${v}`);
+  if (typeof v !== 'string' || !/^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(v)) throw new HostOpError(400, 'Invalid time zone');
+  if (!fs.existsSync(path.join(zoneinfo, v))) throw new HostOpError(400, `Unknown time zone ${v}`);
   return v;
 }
 
 export function assertNtpServers(list: unknown): string[] {
-  if (!Array.isArray(list) || list.length > 10) throw new HostFileError(400, 'Give up to 10 NTP servers');
+  if (!Array.isArray(list) || list.length > 10) throw new HostOpError(400, 'Give up to 10 NTP servers');
   return list.map((s) => {
     const v = typeof s === 'string' ? s.trim() : '';
-    if (!v || !(isIP(v) || NTP_HOST_RE.test(v))) throw new HostFileError(400, `“${String(s)}” isn’t a host name or IP address`);
+    if (!v || !(isIP(v) || NTP_HOST_RE.test(v))) throw new HostOpError(400, `“${String(s)}” isn’t a host name or IP address`);
     return v;
   });
 }
@@ -54,7 +54,7 @@ async function ntpServers(a: { servers: string[] }) {
   const chronyActive = states.includes('active');
   if (chronyConf && chronyActive) {
     const dir = chronySourceDir(await fsp.readFile(chronyConf, 'utf8'));
-    if (!dir || dir.startsWith('/run')) throw new HostFileError(409, `${chronyConf} has no "sourcedir" in /etc for custom servers. Add "sourcedir /etc/chrony/sources.d" to it first.`);
+    if (!dir || dir.startsWith('/run')) throw new HostOpError(409, `${chronyConf} has no "sourcedir" in /etc for custom servers. Add "sourcedir /etc/chrony/sources.d" to it first.`);
     await fsp.mkdir(dir, { recursive: true });
     const file = path.join(dir, CHRONY_SOURCES_NAME);
     if (servers.length) await fsp.writeFile(file, `# Managed by Outpost\n${servers.map((s) => `server ${s} iburst`).join('\n')}\n`, { mode: 0o644 });
@@ -70,15 +70,15 @@ async function ntpServers(a: { servers: string[] }) {
 }
 
 async function setTime(a: { time: string }) {
-  if (typeof a.time !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(a.time)) throw new HostFileError(400, 'Time must be "YYYY-MM-DD HH:MM"');
+  if (typeof a.time !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(a.time)) throw new HostOpError(400, 'Time must be "YYYY-MM-DD HH:MM"');
   await must('timedatectl', ['set-time', a.time]);
   return { ok: true };
 }
 
 async function power(a: { action: 'reboot' | 'poweroff'; delayMinutes?: number; message?: string }) {
-  if (a.action !== 'reboot' && a.action !== 'poweroff') throw new HostFileError(400, 'Unknown power action');
+  if (a.action !== 'reboot' && a.action !== 'poweroff') throw new HostOpError(400, 'Unknown power action');
   const delay = Number(a.delayMinutes ?? 0);
-  if (!Number.isInteger(delay) || delay < 0 || delay > 7 * 24 * 60) throw new HostFileError(400, 'Delay must be 0 minutes to 7 days');
+  if (!Number.isInteger(delay) || delay < 0 || delay > 7 * 24 * 60) throw new HostOpError(400, 'Delay must be 0 minutes to 7 days');
   const message = typeof a.message === 'string' ? a.message.replace(/[\r\n\0]/g, ' ').slice(0, 200) : '';
   const args = [a.action === 'reboot' ? '-r' : '-P', delay === 0 ? '+0' : `+${delay}`, ...(message ? [message] : [])];
   if (delay === 0) {
@@ -95,7 +95,7 @@ async function tunedProfile(a: { profile: string | null }) {
     await must('tuned-adm', ['off']);
     return { profile: null };
   }
-  if (typeof a.profile !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(a.profile)) throw new HostFileError(400, 'Invalid profile');
+  if (typeof a.profile !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(a.profile)) throw new HostOpError(400, 'Invalid profile');
   await must('tuned-adm', ['profile', a.profile]);
   return { profile: a.profile };
 }

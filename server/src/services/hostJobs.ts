@@ -1,5 +1,5 @@
 /**
- * Long-running privileged host tasks (sos reports, certificate issuance) that stream output to the
+ * Long-running privileged host tasks (certificate issuance) that stream output to the
  * page. One task per slot at a time; the latest task per slot is kept so a page opened later can
  * show how it went.
  */

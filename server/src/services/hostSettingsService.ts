@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CHRONY_SOURCES_NAME, TIMESYNCD_DROPIN, chronySourceDir } from './hostSettingsOps.js';
-import { runCommand } from './hostSystemOps.js';
+import { runCommand } from './hostCommand.js';
 
 const read = (file: string) => {
   try {

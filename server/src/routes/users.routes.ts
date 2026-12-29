@@ -24,8 +24,6 @@ import {
   getPublicUser,
   THEME_IDS,
   setUserTheme,
-  STORAGE_PERMISSIONS,
-  setStoragePermissions,
   setUserDisabled,
 } from '../services/userService.js';
 import { disableTotp } from '../services/twoFactorService.js';
@@ -79,13 +77,6 @@ usersRouter.patch(
     const target = getUserById(req.params.id);
     if (!target) throw new HttpError(404, 'User not found');
     const { role, password, serverAccess } = req.body ?? {};
-    if (req.body?.storagePermissions !== undefined) {
-      const permissions = req.body.storagePermissions;
-      if (!Array.isArray(permissions) || !permissions.every((key) => STORAGE_PERMISSIONS.includes(key))) throw new HttpError(400, 'Invalid storage permissions');
-      // Always recheck the actor's current role when delegating host storage authority.
-      if (getUserById(req.auth!.sub)?.role !== 'admin') throw new HttpError(403, 'Current administrator access required');
-      setStoragePermissions(target.id, permissions);
-    }
 
     if (role !== undefined) {
       if (!['admin', 'moderator', 'viewer'].includes(role)) {

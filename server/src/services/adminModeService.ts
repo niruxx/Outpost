@@ -1,10 +1,10 @@
 /**
- * Host File Manager sessions: limited access (the Outpost service account) by default, and an
- * opt-in Admin Mode that works like Cockpit's "administrative access" — the administrator
+ * Admin Mode sessions for the Host pages: limited access (the Outpost service account) by default,
+ * and an opt-in Admin Mode that works like Cockpit's "administrative access" — the administrator
  * re-authenticates with their operating-system password, sudo starts a small privileged helper,
- * and file operations for that browser session go through the helper until Admin Mode is turned
- * off, the session idles out, or Outpost stops. The password is written once to sudo's stdin and
- * never stored.
+ * and host changes for that browser session go through the helper until Admin Mode is turned off,
+ * the session idles out, or Outpost stops. The password is written once to sudo's stdin and never
+ * stored.
  */
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -14,7 +14,9 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { HttpError } from '../utils/asyncHandler.js';
-import { HOST_FILE_OPS, HostFileError, type HostFileArgs, type HostFileOp, type HostFileResult } from './hostFileOps.js';
+import { authenticate } from '../auth/tokens.js';
+import { getUserById } from './userService.js';
+import { HostOpError } from './hostOpError.js';
 import { HOST_ADMIN_OPS, type HostAdminArgs, type HostAdminOp, type HostAdminResult } from './hostAdminOps.js';
 
 const IDLE_MS = 15 * 60_000;
@@ -120,7 +122,7 @@ function stopHelper(helper: Helper | null) {
 function helperCommand() {
   const here = fileURLToPath(import.meta.url);
   // Same runtime as this process: compiled .js in production, .ts through tsx's loader in dev.
-  const script = path.join(path.dirname(here), `hostFilesHelper${path.extname(here)}`);
+  const script = path.join(path.dirname(here), `adminModeHelper${path.extname(here)}`);
   const execArgv = process.execArgv.filter((arg) => !/^--(inspect|debug|watch)/.test(arg));
   return { file: process.execPath, args: [...execArgv, script] };
 }
@@ -211,7 +213,16 @@ function helperRequest(helper: Helper, op: string, args: unknown, opts: { timeou
 // Public API
 // ---------------------------------------------------------------------------
 
-export function hostFilesStatus(token: string) {
+/** Only current admins signed in interactively can administer the host; API keys are refused. */
+export function hostAdminIdentity(token: string) {
+  const auth = authenticate(token);
+  if (!auth || auth.apiKey || auth.role !== 'admin') throw new HttpError(403, 'Sign in with an administrator account to administer the host. API keys are not accepted.');
+  const user = getUserById(auth.sub);
+  if (!user || user.role !== 'admin') throw new HttpError(403, 'Current administrator access required');
+  return { id: user.id, username: user.username };
+}
+
+export function adminModeStatus(token: string) {
   expire();
   const account = os.userInfo();
   const availability = adminAvailability();
@@ -220,8 +231,6 @@ export function hostFilesStatus(token: string) {
   return {
     platform: process.platform,
     serviceUser: account.username,
-    home: fs.existsSync(account.homedir) ? account.homedir : process.platform === 'win32' ? 'C:\\' : '/',
-    root: process.platform === 'win32' ? path.parse(account.homedir).root || 'C:\\' : '/',
     admin: {
       ...availability,
       active,
@@ -235,8 +244,8 @@ export async function enableAdminMode(token: string, identity: { id: string; use
   const key = keyOf(token);
   const availability = adminAvailability();
   if (!availability.available) throw new HttpError(400, availability.reason ?? 'Admin Mode is unavailable');
-  if (availability.alwaysOn) return hostFilesStatus(token);
-  if (sessions.has(key)) return hostFilesStatus(token);
+  if (availability.alwaysOn) return adminModeStatus(token);
+  if (sessions.has(key)) return adminModeStatus(token);
   if (availability.needsPassword && (typeof password !== 'string' || !password)) throw new HttpError(400, 'Enter your password');
   if (typeof password === 'string' && (password.length > 1024 || /[\r\n\0]/.test(password))) throw new HttpError(400, 'Invalid password');
   const recent = (failures.get(identity.id) ?? []).filter((at) => Date.now() - at < FAILURE_WINDOW_MS);
@@ -254,12 +263,12 @@ export async function enableAdminMode(token: string, identity: { id: string; use
   } finally {
     starting.delete(key);
   }
-  return hostFilesStatus(token);
+  return adminModeStatus(token);
 }
 
 export function disableAdminMode(token: string) {
   endSession(keyOf(token));
-  return hostFilesStatus(token);
+  return adminModeStatus(token);
 }
 
 /** Ends every Admin Mode session belonging to a user (e.g. on sign-out or demotion). */
@@ -271,25 +280,9 @@ export function isAdminModeActive(token: string) {
   return processIsPrivileged() || sessions.has(keyOf(token));
 }
 
-/** Runs one file operation as the service account, or through the helper in Admin Mode. */
-export async function runHostFileOp<K extends HostFileOp>(token: string, op: K, args: HostFileArgs<K>): Promise<HostFileResult<K>> {
-  expire();
-  const session = sessions.get(keyOf(token));
-  try {
-    if (session?.helper) {
-      session.lastUsedAt = Date.now();
-      return (await helperRequest(session.helper, op, args)) as HostFileResult<K>;
-    }
-    return (await (HOST_FILE_OPS[op] as (a: HostFileArgs<K>) => Promise<HostFileResult<K>>)(args));
-  } catch (err) {
-    if (err instanceof HostFileError) throw new HttpError(err.status, err.message);
-    throw err;
-  }
-}
-
 /**
- * Runs a privileged host-administration operation (services, timers, packages). Unlike file
- * operations there is no limited-access fallback: Admin Mode must be on for this browser session.
+ * Runs a privileged host-administration operation (host settings, power, certificates). There is no
+ * limited-access fallback: Admin Mode must be on for this browser session.
  */
 export async function runHostSystemOp<K extends HostAdminOp>(
   token: string,
@@ -309,12 +302,12 @@ export async function runHostSystemOp<K extends HostAdminOp>(
       return await fn(args, opts.onProgress);
     }
   } catch (err) {
-    if (err instanceof HostFileError) throw new HttpError(err.status, err.message);
+    if (err instanceof HostOpError) throw new HttpError(err.status, err.message);
     throw err;
   }
   throw new HttpError(403, 'Turn on Admin Mode (top bar) to make changes to the host');
 }
 
-export function stopHostFileSessions() {
+export function stopAdminModeSessions() {
   for (const key of [...sessions.keys()]) endSession(key, true);
 }

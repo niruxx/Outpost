@@ -281,7 +281,7 @@ export function startTransfer(serverId: string, nodeId: string, deleteSource: bo
   };
 
   void (async () => {
-    // tar ships with Linux, macOS and Windows 10+; it streams, so multi-GB worlds never sit in memory.
+    // tar ships with Linux and Windows 10+; it streams, so multi-GB worlds never sit in memory.
     const tar = spawn('tar', ['-czf', '-', '-C', dir, '.'], { windowsHide: true });
     let tarError = '';
     tar.stderr.on('data', (chunk) => (tarError += chunk.toString()));

@@ -21,8 +21,8 @@ systemRouter.get(
   asyncHandler(async (_req, res) => {
     const [javaPath, javaVersion, primaryAddress] = await Promise.all([findJava(), getJavaVersion(), getPrimaryAddress()]);
     res.json({
-      platform: process.platform, // 'win32' | 'linux' | 'darwin'
-      platformLabel: process.platform === 'win32' ? 'Windows' : process.platform === 'darwin' ? 'macOS' : 'Linux',
+      platform: process.platform, // 'win32' | 'linux'
+      platformLabel: process.platform === 'win32' ? 'Windows' : 'Linux',
       osRelease: os.release(),
       arch: process.arch,
       hostname: os.hostname(),

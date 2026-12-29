@@ -40,16 +40,12 @@ import { mapRouter } from './routes/map.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 import { nodesRouter } from './routes/nodes.routes.js';
 import { upnpRouter } from './routes/upnp.routes.js';
-import { terminalRouter } from './routes/terminal.routes.js';
-import { hostFilesRouter } from './routes/hostFiles.routes.js';
 import { hostAdminApi, hostLocalOnly, localHostContext } from './routes/hostAdmin.routes.js';
 import { remoteHostRouter } from './routes/remoteHost.routes.js';
 import { requireAuth as requireAuthForHost, requireRole as requireRoleForHost } from './auth/middleware.js';
 import { httpsRedirect, initTls, stopTls } from './services/tlsService.js';
 import { startHostMetricsHistory } from './services/hostMetricsHistoryService.js';
-import { stopHostFileSessions } from './services/hostFilesService.js';
-import { storageRouter } from './routes/storage.routes.js';
-import { registerHostTerminal, stopHostTerminals } from './services/hostTerminalService.js';
+import { stopAdminModeSessions } from './services/adminModeService.js';
 import { nodeLinkRouter } from './routes/nodeLink.routes.js';
 import { tasksRouter } from './routes/tasks.routes.js';
 import { notificationsRouter } from './routes/notifications.routes.js';
@@ -196,11 +192,8 @@ app.use('/api/java', javaRouter);
 app.use('/api/environment', environmentRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/nodes', nodesRouter);
-app.use('/api/terminal', terminalRouter);
-app.use('/api/host-files', hostFilesRouter);
 app.use('/api/host', requireAuthForHost, requireRoleForHost('admin'), localHostContext, hostLocalOnly, hostAdminApi);
 app.use('/api/remote-host', requireAuthForHost, requireRoleForHost('admin'), localHostContext, remoteHostRouter);
-app.use('/api/storage', storageRouter);
 app.use('/api/node-link', nodeLinkRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/events', eventsRouter);
@@ -234,14 +227,12 @@ const wss = new WebSocketServer({ noServer: true });
 
 /** WebSocket endpoints, attached to the HTTP server and (when enabled) the HTTPS server. */
 function attachUpgrades(server: http.Server) {
-  registerHostTerminal(server);
   server.on('upgrade', handleConsoleUpgrade);
 }
 attachUpgrades(httpServer);
 
 function handleConsoleUpgrade(req: http.IncomingMessage, socket: import('node:stream').Duplex, head: Buffer) {
   const url = new URL(req.url ?? '', 'http://localhost');
-  if (url.pathname === '/ws/host-terminal' || url.pathname === '/ws/vm-console') return; // handled by the host terminal upgrader
   const match = url.pathname.match(/^\/ws\/console\/([^/]+)$/);
   if (!match) {
     socket.destroy();
@@ -341,8 +332,7 @@ function shutdown(signal: string) {
   stopAntivirus();
   logger.info(`Received ${signal}, shutting down`);
   stopAllForShutdown();
-  stopHostTerminals();
-  stopHostFileSessions();
+  stopAdminModeSessions();
   stopTls();
   void stopSftp();
   httpServer.close(() => process.exit(0));

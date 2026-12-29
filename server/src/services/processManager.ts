@@ -485,7 +485,7 @@ function issueStop(serverId: string, instance: RunningInstance) {
 
 /**
  * Files in the instance owned by someone other than the panel's user (left by a `sudo` run) are
- * read-only to the server — plugins then fail with "Permission denied". Linux/macOS only; bounded walk.
+ * read-only to the server — plugins then fail with "Permission denied". Linux only; bounded walk.
  */
 function foreignOwnedPaths(dir: string): { count: number; examples: string[] } {
   const uid = process.getuid?.();

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { once } from 'node:events';
 import { runBrowser } from './browserHarness.mjs';
 const app = express(); app.use(express.json());
-const user = { id: 'browser-owner', username: 'owner', role: 'admin' }; let install = null, defaultJava = '/usr/lib/jvm/java-17/bin/java';
+const user = { id: 'browser-owner', username: 'owner', role: 'admin' }; let defaultJava = '/usr/lib/jvm/java-17/bin/java';
 const info = { hostname: 'Fixture host', platform: 'linux', cpus: 8, totalMemoryMb: 65536, freeMemoryMb: 50000, reservedMemoryMb: 1024 };
 app.get('/api/auth/status', (_req, res) => res.json({ setupRequired: false }));
 app.get('/api/auth/me', (_req, res) => res.json({ user }));
@@ -13,9 +13,6 @@ app.get('/api/operations/fleet', (_req, res) => res.json({ nodes: [{ id: 'local'
 app.get('/api/operations/allocations/details', (_req, res) => res.json({ pools: [] }));
 app.get('/api/operations/steam', (_req, res) => res.json({ accounts: [{ id: 'steam-fixture', username: 'Saved Steam user' }] }));
 app.get('/api/operations/curseforge', (_req, res) => res.json({ packs: [{ id: 123, title: 'Fixture CurseForge pack', description: 'A test modpack' }] }));
-app.get('/api/terminal', (_req, res) => res.json({ available: false, error: 'Native backend missing in fixture', platform: 'linux', serviceUser: 'outpost', isRoot: false, idleMinutes: 30, maxSessionsPerAdmin: 2 }));
-app.get('/api/terminal/dependencies', (_req, res) => res.json({ plan: { platform: 'linux', family: 'debian', requirements: ['node-pty optional dependency', 'Python 3, make, C++ compiler'], systemCommands: [{ file: '/usr/bin/apt-get', args: ['install', '-y', 'python3', 'build-essential'] }], repairCommands: ['npm install --include=optional', 'npm rebuild node-pty'], canInstallSystemTools: true, notes: 'Root/sudo is required for OS packages.', projectRoot: '/opt/outpost' }, job: install ? { state: 'failed', stage: 'Simulated repair', output: '', error: 'Fixture: no installation performed' } : null }));
-app.post('/api/terminal/dependencies/install', (req, res) => { install = req.body; res.status(202).json({ job: { state: 'failed', stage: 'Simulated repair', output: '', error: 'Fixture: no installation performed' } }); });
 const javaState = () => ({ supported: true, family: 'debian', current: defaultJava, choices: ['/usr/lib/jvm/java-17/bin/java', '/usr/lib/jvm/java-21/bin/java'], error: null });
 app.get('/api/java/system-default', (_req, res) => res.json(javaState()));
 app.put('/api/java/system-default', (req, res) => { assert.equal(req.body.choice, '/usr/lib/jvm/java-21/bin/java'); defaultJava = req.body.choice; res.json(javaState()); });
@@ -42,7 +39,6 @@ try {
     await section('IP / port pools'); await text('Local IP / port pools');
     await section('My Steam accounts'); await text('Saved Steam user');
     await section('CurseForge modpacks'); await text('Install a CurseForge server modpack'); await click('Search'); await text('Fixture CurseForge pack');
-    await navigate('/host-console'); await text('Host console dependencies'); await text('Python 3, make, C++ compiler'); await click('Install / repair automatically'); await text('Fixture: no installation performed'); assert.deepEqual(install, { installSystemTools: false });
     await navigate('/operations'); await text('Host fleet'); await section('Host fleet'); await text('Provision an instance');
     assert.equal(await evaluate('location.pathname'), '/configuration/operations');
     await click('Settings'); await section('Host & runtimes'); await text('Default Java environment');
@@ -51,5 +47,5 @@ try {
     await click('Set system default'); await text('Change the host’s default Java?'); await click('Confirm');
     await until(() => defaultJava.endsWith('java-21/bin/java'), 'system Java submission');
   });
-  console.log('Browser operations tabs, Steam/CurseForge UI, automatic dependency popup/repair submission and system Java selection passed with simulated services');
+  console.log('Browser operations tabs, Steam/CurseForge UI and system Java selection passed with simulated services');
 } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }

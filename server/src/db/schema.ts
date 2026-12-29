@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS users (
   totp_enabled BOOLEAN NOT NULL DEFAULT 0,
   totp_last_step INTEGER NOT NULL DEFAULT 0, -- last accepted time step, so a code can't be replayed
   totp_recovery TEXT, -- JSON array of SHA-256 hashes of unused recovery codes
-  storage TEXT NOT NULL DEFAULT '[]', -- JSON host storage permissions; admins have all by default
+  storage TEXT NOT NULL DEFAULT '[]', -- unused since host storage management was removed; kept for existing databases
   theme TEXT, -- UI theme applied when this user signs in (an admin's choice); NULL = whatever their browser last used
   wallpaper_preferences TEXT -- Per-account wallpaper style, motion, speed and intensity
 );

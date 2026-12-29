@@ -6,7 +6,7 @@ Open **Settings → Operations → Antivirus** as an administrator. Instance-spe
 
 Outpost uses the OS-installed **ClamAV `clamscan`** engine and **FreshClam** updater. No files are submitted to an external scanning service. ClamAV was chosen for local, cross-platform file and archive scanning; this integration does not install a kernel-level real-time antivirus driver.
 
-Install current packages using the [ClamAV platform instructions](https://docs.clamav.net/manual/Installing/Packages.html). For example, Debian/Ubuntu use `sudo apt install clamav clamav-freshclam`; Fedora uses `sudo dnf install clamav clamav-update`; macOS uses `brew install clamav`. Windows installations need absolute paths to `clamscan.exe` and `freshclam.exe`, plus a configured signature database. Some packages need additional archive support, particularly RAR.
+Install current packages using the [ClamAV platform instructions](https://docs.clamav.net/manual/Installing/Packages.html). For example, Debian/Ubuntu use `sudo apt install clamav clamav-freshclam`; Fedora uses `sudo dnf install clamav clamav-update`. Windows installations need absolute paths to `clamscan.exe` and `freshclam.exe`, plus a configured signature database. Some packages need additional archive support, particularly RAR.
 
 ### Arch Linux / Manjaro
 

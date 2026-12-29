@@ -52,7 +52,7 @@ export interface CapabilityEvidence {
     runs: CapabilityRun[];
 }
 const evidence = published as CapabilityEvidence;
-const hostNames: Record<string, string> = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' };
+const hostNames: Record<string, string> = { linux: 'Linux', win32: 'Windows' };
 export const capabilityHostName = (os: string) => hostNames[os] ?? os;
 const feature = (id: FeatureId, label: string, support: Support, reason: string, permissions: string[], extra: Partial<GameFeature> = {}): GameFeature => ({ id, label, support, reason, permissions, prerequisites: [], ...extra });
 export function gameCapabilityCatalog(): GameCapability[] {
@@ -65,8 +65,8 @@ export function gameCapabilityCatalog(): GameCapability[] {
         const settingsPath = dedicated ? preset.id : 'game-settings';
         return {
             id: preset.id, name: preset.label, platform: 'steam', appId: preset.appId, settingsPath,
-            hosts: ['linux', 'win32', 'darwin'].map(os => ({ os, support: (os === 'darwin' || (preset.hosts && !preset.hosts.includes(os as NodeJS.Platform))) ? 'unavailable' as const : preset.windowsOnly && os === 'linux' ? 'conditional' as const : 'supported' as const,
-                reason: os === 'darwin' ? 'This preset installs Linux/Windows server binaries; native macOS installation is not implemented.' : preset.hosts && !preset.hosts.includes(os as NodeJS.Platform) ? `This preset declares ${preset.hosts.map(capabilityHostName).join(', ')} hosts only.` : preset.windowsOnly && os === 'linux' ? 'Windows-only server: Wine and a prepared prefix are required; headless setups may require Xvfb.' : 'A native launch adapter is implemented. Live game/version validation is separate.' })),
+            hosts: ['linux', 'win32'].map(os => ({ os, support: preset.hosts && !preset.hosts.includes(os as NodeJS.Platform) ? 'unavailable' as const : preset.windowsOnly && os === 'linux' ? 'conditional' as const : 'supported' as const,
+                reason: preset.hosts && !preset.hosts.includes(os as NodeJS.Platform) ? `This preset declares ${preset.hosts.map(capabilityHostName).join(', ')} hosts only.` : preset.windowsOnly && os === 'linux' ? 'Windows-only server: Wine and a prepared prefix are required; headless setups may require Xvfb.' : 'A native launch adapter is implemented. Live game/version validation is separate.' })),
             prerequisites: [preset.install ? 'This preset uses its direct installer; install the game data/content it requires.' : 'Install the server through SteamCMD and supply an owned Steam account when the game or Workshop item requires it.', 'Verify that CPU architecture and native runtime libraries match the installed binaries, and open every game/query/RCON/companion port required by this game.', ...(preset.windowsOnly ? ['On Linux, install Wine and prepare the instance prefix before starting.'] : [])],
             notes: [...(preset.notes ? [preset.notes] : []), ...(profile?.notes ?? []), ...(map?.note ? [map.note] : []), ...(!mapSelection ? ['This game has a fixed world or uses native generation/save settings; interchangeable map packages are not exposed.'] : [])],
             versionPolicy: 'Steam latest/beta channels are not immutable build IDs. Fixture latest labels do not certify an installed Steam build.',
@@ -87,7 +87,7 @@ export function gameCapabilityCatalog(): GameCapability[] {
     const minecraft = (id: string, name: string, platform: string, proxy = false): GameCapability => {
         const java = platform === 'java', world = !proxy;
         return { id, name, platform, settingsPath: proxy ? 'network' : 'configuration',
-            hosts: ['linux', 'win32', 'darwin'].map(os => ({ os, support: (!java && os === 'darwin') ? 'unavailable' : 'supported', reason: java ? 'A compatible Java runtime is required. Loader, plugin and native-mod compatibility must be checked for this version.' : os === 'darwin' ? 'The Bedrock installer/launcher has Linux and Windows binaries, not a native macOS server.' : 'Install the matching native Bedrock server and its runtime libraries.' })),
+            hosts: ['linux', 'win32'].map(os => ({ os, support: 'supported' as const, reason: java ? 'A compatible Java runtime is required. Loader, plugin and native-mod compatibility must be checked for this version.' : 'Install the matching native Bedrock server and its runtime libraries.' })),
             prerequisites: java ? ['Install the Java version required by this server/loader.', ...(proxy ? ['Configure backend forwarding and compatible proxy/back-end authentication settings.'] : ['Accept the Minecraft EULA and install matching loader/mod/plugin versions.'])] : ['Verify CPU architecture matches the Bedrock binary, install its native runtime dependencies and reserve game and IPv6 ports.'],
             notes: proxy ? ['Velocity, Waterfall and BungeeCord proxies have no local game world.'] : ['A Minecraft version label alone does not certify every loader, mod set or native dependency.'],
             versionPolicy: 'Exact fixture version/loader labels are shown as evidence. Other versions/loaders remain unverified; no broad version range is inferred.',

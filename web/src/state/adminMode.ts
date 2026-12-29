@@ -1,12 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '../api/client.js';
 
-/** What /api/host-files reports about the host and this browser session's Admin Mode. */
-export interface HostFilesStatus {
+/** What /api/host/admin-mode reports about the host and this browser session's Admin Mode. */
+export interface AdminModeStatus {
   platform: string;
   serviceUser: string;
-  home: string;
-  root: string;
   admin: {
     available: boolean;
     needsPassword: boolean;
@@ -19,12 +17,12 @@ export interface HostFilesStatus {
   };
 }
 
-// One shared store, so the top-bar button and the file manager always agree.
-let status: HostFilesStatus | null = null;
+// One shared store, so the top-bar button and the Host pages always agree.
+let status: AdminModeStatus | null = null;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
-const set = (next: HostFilesStatus | null) => {
+const set = (next: AdminModeStatus | null) => {
   status = next;
   emit();
 };
@@ -36,7 +34,7 @@ export function resetAdminMode() {
 
 export function refreshAdminMode(): Promise<void> {
   loading ??= api
-    .get<HostFilesStatus>('/host-files')
+    .get<AdminModeStatus>('/host/admin-mode')
     .then(set)
     .catch(() => set(null))
     .finally(() => {
@@ -46,11 +44,11 @@ export function refreshAdminMode(): Promise<void> {
 }
 
 export async function enableAdminMode(password: string): Promise<void> {
-  set(await api.post<HostFilesStatus>('/host-files/admin', { password }));
+  set(await api.post<AdminModeStatus>('/host/admin-mode', { password }));
 }
 
 export async function disableAdminMode(): Promise<void> {
-  set(await api.delete<HostFilesStatus>('/host-files/admin'));
+  set(await api.delete<AdminModeStatus>('/host/admin-mode'));
 }
 
 /** Admin Mode state for administrators; `enabled: false` skips the request for everyone else. */

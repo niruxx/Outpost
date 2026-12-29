@@ -25,8 +25,7 @@ export interface User {
 }
 
 
-export type StoragePermission = 'view' | 'mount' | 'automount' | 'format' | 'wipe' | 'partition' | 'encrypt' | 'lvm' | 'resize' | 'raid' | 'migrate' | 'crypttab' | 'health' | 'erase';
-export type PublicUser = Omit<User, 'password_hash' | 'password_salt' | 'totp_secret' | 'totp_last_step' | 'totp_recovery' | 'storage' | 'firewall'> & { storagePermissions: StoragePermission[] };
+export type PublicUser = Omit<User, 'password_hash' | 'password_salt' | 'totp_secret' | 'totp_last_step' | 'totp_recovery' | 'storage' | 'firewall'>;
 
 export type TaskAction = 'command' | 'restart' | 'start' | 'stop';
 

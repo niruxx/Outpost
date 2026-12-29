@@ -143,8 +143,6 @@ const PAGE_LABELS: Record<string, string> = {
   '/': 'Instances',
   '/configuration': 'Configuration',
   '/configuration/operations': 'Operations',
-  '/storage': 'Storage',
-  '/host-console': 'Host console',
   '/users': 'Users',
   '/audit': 'Audit Log',
   '/activity': 'Activity',

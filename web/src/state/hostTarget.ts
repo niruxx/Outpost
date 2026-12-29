@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from '../api/client.js';
-import { disableAdminMode as disableLocal, enableAdminMode as enableLocal, useAdminMode, type HostFilesStatus } from './adminMode.js';
+import { disableAdminMode as disableLocal, enableAdminMode as enableLocal, useAdminMode, type AdminModeStatus } from './adminMode.js';
 
 /**
  * Which host the Host pages act on: this one, or a linked Outpost node (proxied through
@@ -52,7 +52,7 @@ export function hostApi(path: string, t: HostTarget = target): string {
 export function useHostAdmin() {
   const t = useHostTarget();
   const local = useAdminMode(!t.nodeId);
-  const [remote, setRemote] = useState<(HostFilesStatus & { hostname?: string }) | null>(null);
+  const [remote, setRemote] = useState<(AdminModeStatus & { hostname?: string }) | null>(null);
   const [remoteError, setRemoteError] = useState('');
 
   const refreshRemote = useCallback(async () => {

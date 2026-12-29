@@ -16,7 +16,7 @@ import { DATA_DIR } from '../utils/paths.js';
 import { HttpError } from '../utils/asyncHandler.js';
 import { logger } from '../utils/logger.js';
 import { getSetting, setSetting } from './systemSettingsService.js';
-import { runCommand } from './hostSystemOps.js';
+import { runCommand } from './hostCommand.js';
 
 export const TLS_DIR = path.join(DATA_DIR, 'tls');
 const CERT = path.join(TLS_DIR, 'cert.pem');

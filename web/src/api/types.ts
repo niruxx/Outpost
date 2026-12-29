@@ -1,5 +1,4 @@
 export type Role = 'admin' | 'moderator' | 'viewer';
-export type StoragePermission = 'view' | 'mount' | 'automount' | 'format' | 'wipe' | 'partition' | 'encrypt' | 'lvm' | 'resize' | 'raid' | 'migrate' | 'crypttab' | 'health' | 'erase';
 
 export type ServerPermission =
   | 'power'
@@ -19,7 +18,6 @@ export interface PublicUser {
   id: string;
   username: string;
   role: Role;
-  storagePermissions?: StoragePermission[];
   created_at: string;
   /** Two-factor sign-in is on for this account. */
   totp_enabled?: 0 | 1;
@@ -566,8 +564,6 @@ export interface HostTemperatures {
   supported: boolean;
   sampledAt: string;
   sensors: TemperatureSensor[];
-  platform?: 'linux' | 'macos';
-  hint?: string;
 }
 
 export interface SystemMetrics {

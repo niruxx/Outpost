@@ -9,7 +9,7 @@ npm run test:release
 
 This builds the production server and web app, then runs the actual UI against a disposable, loopback-only Express/WebSocket fixture. The fixture uses Outpost's real authentication, file-transfer, backup and job APIs. Host data and faults are simulated; no installed game, host service, real instance or production database is modified.
 
-Chrome/Chromium is required. The runner discovers common Chrome/Edge paths on Windows, Linux and macOS. Set `OUTPOST_TEST_BROWSER` to an executable when necessary. Missing browsers and runtime JavaScript exceptions **fail** the gate; browser checks are never silently skipped.
+Chrome/Chromium is required. The runner discovers common Chrome/Edge paths on Windows and Linux. Set `OUTPOST_TEST_BROWSER` to an executable when necessary. Missing browsers and runtime JavaScript exceptions **fail** the gate; browser checks are never silently skipped.
 
 For example, in PowerShell:
 

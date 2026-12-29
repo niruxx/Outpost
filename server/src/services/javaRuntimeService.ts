@@ -81,18 +81,16 @@ function systemCandidates(): string[] {
     for (const pf of [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean) as string[]) {
       for (const vendor of ['Java', 'Eclipse Adoptium', 'Eclipse Foundation', 'AdoptOpenJDK', 'Microsoft', 'Zulu', 'Amazon Corretto', 'BellSoft']) addHomes(path.join(pf, vendor));
     }
-  } else if (process.platform === 'darwin') {
-    addHomes('/Library/Java/JavaVirtualMachines', 'Contents/Home/bin');
   } else {
     for (const root of ['/usr/lib/jvm', '/usr/java', '/opt/java', '/opt/jdk', '/usr/local/lib/jvm']) addHomes(root);
   }
   return [...out].filter((p) => fs.existsSync(p));
 }
 
-/** The java binary inside an extracted runtime folder (Temurin archives nest one level; macOS adds Contents/Home). */
+/** The java binary inside an extracted runtime folder (Temurin archives nest one level). */
 function javaIn(dir: string): string | null {
-  for (const p of [path.join(dir, 'bin', JAVA_EXE), path.join(dir, 'Contents', 'Home', 'bin', JAVA_EXE)]) if (fs.existsSync(p)) return p;
-  return null;
+  const p = path.join(dir, 'bin', JAVA_EXE);
+  return fs.existsSync(p) ? p : null;
 }
 
 let cache: { at: number; list: JavaRuntime[] } | null = null;
@@ -222,7 +220,6 @@ export const installJobs = () => [...jobs.values()];
 
 function adoptiumOs(): string {
   if (process.platform === 'win32') return 'windows';
-  if (process.platform === 'darwin') return 'mac';
   // musl-based distros (Alpine) need their own builds
   try {
     if (fs.readdirSync('/lib').some((f) => f.startsWith('ld-musl'))) return 'alpine-linux';

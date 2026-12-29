@@ -9,7 +9,11 @@ for arg in "$@"; do
 done
 case "$(uname -s)" in
   Linux) PLATFORM=linux ;;
-  Darwin) PLATFORM=macos ;;
+  Darwin)
+    echo 'macOS is no longer supported. Run Outpost on Linux or Windows.' >&2
+    echo 'To remove an existing login agent: launchctl bootout "gui/$(id -u)/com.outpost.panel"; rm -f ~/Library/LaunchAgents/com.outpost.panel.plist' >&2
+    exit 1
+    ;;
   MINGW*|MSYS*|CYGWIN*)
     SCRIPT="$ROOT/dist/windows/$ACTION.ps1"
     command -v cygpath >/dev/null 2>&1 && SCRIPT="$(cygpath -w "$SCRIPT")"

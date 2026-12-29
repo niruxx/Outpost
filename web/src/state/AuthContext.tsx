@@ -121,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     // Like Cockpit, signing out drops administrative access. Best effort: it also idles out server-side.
-    if (getToken()) void api.delete('/host-files/admin').catch(() => {});
+    if (getToken()) void api.delete('/host/admin-mode').catch(() => {});
     resetAdminMode();
     setToken(null);
     setUser(null);

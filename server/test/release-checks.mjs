@@ -96,9 +96,7 @@ try {
   app.get('/api/nodes', (_req, res) => res.json({ nodes: [] }));
   app.get('/api/host/settings', (_req, res) => res.json({ linux: false, hostname: 'release-host', prettyHostname: null, os: 'Release fixture OS', kernel: 'fixture', arch: 'fixture', hardware: { vendor: null, product: null, cpu: 'Release fixture CPU', cores: 4, memoryMb: 8192, machineId: null }, bootedAt: new Date().toISOString(), time: { now: new Date().toISOString(), timezone: 'UTC', ntpEnabled: false, synchronized: true, canNtp: false, ntp: { client: null, servers: [], managed: false } }, power: { scheduled: null }, tuned: { installed: false, profiles: [], active: null, recommended: null }, remoteAdmin: false }));
   app.get('/api/host/metrics', (_req, res) => res.json({ range: '6h', from: Date.now() - 60000, to: Date.now(), host: [0, 1].map(n => ({ at: Date.now() - (1 - n) * 60000, cpu: 10 + n, mem_mb: 512, load1: 0.2, net_rx: 0, net_tx: 0, disk_read: 0, disk_write: 0 })), anomalies: {}, services: [], perServiceAvailable: false, totalMemoryMb: 8192 }));
-  app.get('/api/host/services', (_req, res) => res.json({ available: true, reason: null, type: 'service', ownUnit: null, units: [{ unit: 'release-fixture.service', description: 'Release fixture service', load: 'loaded', active: 'active', sub: 'running', fileState: 'enabled', preset: 'enabled' }] }));
-  const errors = { '/packages': 'software', '/accounts': 'accounts', '/network': 'network', '/security': 'security', '/diagnostics': 'diagnostics' };
-  for (const [route, label] of Object.entries(errors)) app.get(`/api/host${route}`, (_req, res) => res.status(503).json({ error: `Release fixture: ${label} unavailable` }));
+  app.get('/api/host/tls', (_req, res) => res.status(503).json({ error: 'Release fixture: HTTPS unavailable' }));
   app.use('/api', (req, res) => {
     if (!['GET', 'HEAD'].includes(req.method)) counts.unexpectedMutations.push(`${req.method} ${req.path}`);
     res.status(503).json({ error: 'Outside release fixture scope' });
@@ -149,19 +147,19 @@ try {
       await evaluate(`(() => {const a=[...document.querySelectorAll('a[href]')].find(e=>new URL(e.href).pathname===${JSON.stringify(route)});if(!a)throw new Error('Navigation link missing: '+${JSON.stringify(route)});a.click();})()`);
       await until(() => evaluate(`location.pathname===${JSON.stringify(route)}`), `client navigation: ${route}`);
     }
-    const hosts = [['/host', 'Overview', 'release-host'], ['/host/metrics', 'Metrics', 'CPU'], ['/host/services', 'Services', 'release-fixture.service'], ['/host/software', 'Software', 'Release fixture: software unavailable'], ['/host/accounts', 'Accounts', 'Release fixture: accounts unavailable'], ['/host/network', 'Networking', 'Release fixture: network unavailable'], ['/host/security', 'Security', 'Release fixture: security unavailable'], ['/host/diagnostics', 'Diagnostics', 'Release fixture: diagnostics unavailable']];
+    const hosts = [['/host', 'Overview', 'release-host'], ['/host/metrics', 'Metrics', 'CPU']];
     await check('Repeated host-tab navigation keeps content visible', async () => {
       await viewport(1280, 900);
-      await navigate('/host'); await text('release-host');
+      await navigate('/host'); await text('release-host'); await text('Release fixture: HTTPS unavailable');
       for (let cycle = 0; cycle < 4; cycle++) for (const [route, title, body] of cycle % 2 ? [...hosts].reverse() : hosts) { await link(route); await visible(title, 'main [aria-current=page]'); await visible(body); }
       for (let cycle = 0; cycle < 3; cycle++) {
         for (const [route] of hosts) await link(route);
-        await visible('Diagnostics', 'main [aria-current=page]'); await visible('Release fixture: diagnostics unavailable');
+        await visible('Metrics', 'main [aria-current=page]'); await visible('CPU');
       }
       await viewport(390, 844);
       for (const [route, title, body] of hosts) { await link(route); await visible(title, 'main [aria-current=page]'); await visible(body); assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'), true, `mobile host overflow: ${route}`); }
       await captureScreenshot(path.join(artifacts, 'host-tabs-mobile.png')); await viewport(1280, 900);
-      return { desktopTransitions: 32, rapidTransitions: 24, mobileTransitions: 8, checks: ['nonzero dimensions', 'ancestor visibility/opacity', 'success and error content', 'mobile overflow'] };
+      return { desktopTransitions: 8, rapidTransitions: 6, mobileTransitions: 2, checks: ['nonzero dimensions', 'ancestor visibility/opacity', 'success and error content', 'mobile overflow'] };
     });
     await check('Repeated instance tabs release old console sockets', async () => {
       await navigate('/instances/release-a/files'); await text('release-a.txt');
