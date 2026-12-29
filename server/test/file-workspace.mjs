@@ -112,6 +112,7 @@ try {
       await click('Upload files'); // Programmatic file input injection exercises the real queue.
       await evaluate(`(() => { const input = document.querySelector('[data-upload-instance]'); const dt = new DataTransfer(); dt.items.add(new File(['browser upload'], 'browser.txt', {type:'text/plain'})); input.files=dt.files; input.dispatchEvent(new Event('change',{bubbles:true})); })()`);
       await text('Complete'); assert.equal(fs.readFileSync(path.join(instanceDir('first'), 'browser.txt'), 'utf8'), 'browser upload');
+      await click('Upload options'); await text('Speed limit in KiB/s');
       await evaluate(`(() => { const e = document.querySelector('input[type=number]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'1024'); e.dispatchEvent(new Event('input',{bubbles:true})); })()`);
       await evaluate(`(() => { const input = document.querySelector('[data-upload-instance]'); const dt = new DataTransfer(); const file = new File([new Uint8Array(1048593)], 'nested.txt'); Object.defineProperty(file,'webkitRelativePath',{value:'folder/nested.txt'}); dt.items.add(file); const folder = [...document.querySelectorAll('input[type=file]')].find(e => e.hasAttribute('webkitdirectory')); folder.files=dt.files; folder.dispatchEvent(new Event('change',{bubbles:true})); })()`);
       await text('Pause'); await click('Pause'); await text('Paused'); await click('Resume / retry');

@@ -149,8 +149,8 @@ export function SftpConnectInfo({ serverId }: { serverId: string }) {
   if (!info?.enabled || !info.canRead) return null;
   const host = window.location.hostname;
   return (
-    <div className="rounded-2xl bg-surface-850 px-4 py-3 text-xs text-ink-300">
-      <span className="font-medium text-ink-100">SFTP</span> · <span className="font-mono">sftp://{info.username}@{host}:{info.port}</span>
+    <div className="border-t border-surface-700 px-4 py-3 text-xs text-ink-400">
+      <span className="font-medium text-ink-200">SFTP</span> · <span className="break-all font-mono">sftp://{info.username}@{host}:{info.port}</span>
       {!info.canWrite && ' · read-only'}
       {!info.me.hasPassword && !info.me.keys.length && <span className="text-yellow-400"> · set an SFTP password under Settings → SFTP first</span>}
     </div>

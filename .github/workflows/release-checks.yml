@@ -36,7 +36,7 @@ jobs:
         run: npm ci
       - name: Build and run required release checks
         run: npm run test:release
-      - name: Check fleet integrations and extension boundaries
+      - name: Check fleet integrations
         env:
           OUTPOST_TEST_BROWSER_UI: '1'
         run: node server/test/fleet-extensibility.mjs

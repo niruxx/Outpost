@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { api, getToken } from '../api/client.js';
-import { Button, Input, Select } from './ui.js';
+import { Button, Field, Input, Select } from './ui.js';
 import { batchOperations, setOperation, updateOperation, forgetOperation, operationId } from '../lib/operationQueue.js';
 
 type Transfer = { id: string; path: string; size: number; offset: number; state: string; result?: string; fingerprint: string };
@@ -14,7 +14,14 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, re
   signal.addEventListener('abort', abort, { once: true });
 });
 
-export function FileUploadQueue({ serverId, basePath, onChanged }: { serverId: string; basePath: string; onChanged: () => void }) {
+export interface FileUploadHandle {
+  pickFiles: () => void;
+  pickFolder: () => void;
+  drop: (event: React.DragEvent) => void;
+}
+
+/** Uploads into the open folder. The file browser supplies the buttons and drop area; this shows options and progress. */
+export const FileUploadQueue = forwardRef<FileUploadHandle, { serverId: string; basePath: string; showOptions: boolean; onChanged: () => void }>(function FileUploadQueue({ serverId, basePath, showOptions, onChanged }, ref) {
   const [rows, setRows] = useState<Row[]>([]);
   const rowsRef = useRef(rows); rowsRef.current = rows;
   const [collision, setCollision] = useState('skip');
@@ -120,24 +127,32 @@ export function FileUploadQueue({ serverId, basePath, onChanged }: { serverId: s
     if (active.current.has(row.key)) { update(row.key, { state: 'Paused' }); return; }
     try { if (row.transfer) await api.delete(`${prefix}/${row.transfer.id}`); forgetOperation(row.transfer?.id ?? row.key); setRows(old => old.filter(r => r.key !== row.key)); } catch (e) { setError((e as Error).message); }
   }
-  return <section className="space-y-2 rounded-lg border border-surface-700 p-3" onDragOver={e => e.preventDefault()} onDrop={drop} aria-label="Upload queue">
-    <div className="flex flex-wrap items-center gap-2">
-      <input ref={input} type="file" multiple hidden data-upload-instance={serverId} onChange={e => { enqueue(Array.from(e.target.files ?? []).map(file => ({ file, relative: file.name }))); e.target.value = ''; }} />
-      <input ref={folder} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={e => { enqueue(Array.from(e.target.files ?? []).map(file => ({ file, relative: file.webkitRelativePath || file.name }))); e.target.value = ''; }} />
-      <Button onClick={() => input.current?.click()}>Upload files</Button><Button onClick={() => folder.current?.click()}>Upload folder</Button>
-      <label className="text-xs">Collision <Select className="mt-1" value={collision} onChange={e => setCollision(e.target.value)}><option value="skip">Skip existing</option><option value="rename">Rename incoming</option><option value="replace">Replace (recycle existing)</option></Select></label>
-      <label className="text-xs">Concurrent <Select className="mt-1" value={concurrency} onChange={e => setConcurrency(+e.target.value)}>{[1, 2, 3, 4].map(n => <option key={n}>{n}</option>)}</Select></label>
-      <label className="text-xs">Bandwidth target KiB/s (0 unlimited)<Input type="number" min={0} max={1000000} value={rate} onChange={e => setRate(Math.max(0, +e.target.value))} /></label>
-    </div>
-    <p className="text-xs text-ink-400">Drop files or folders here. Transfers expire after 48 hours. Reselect the same files after reopening to resume. Bandwidth is paced in 1 MiB chunks; bursts are possible. Empty folders are not uploaded.</p>
-    {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-    <div aria-live="polite">{rows.map(row => <div key={row.key} className="my-2 rounded border border-surface-700 p-2 text-sm">
-      <p className="break-all">{row.path}{row.transfer?.result && row.transfer.result !== row.path ? ` → ${row.transfer.result}` : ''}</p>
-      <div className="flex flex-wrap items-center gap-2"><progress max={100} value={row.percent} aria-label={`Upload ${row.path}`} /><span>{Math.floor(row.percent)}% · {row.state}</span>
-        {row.controller && row.state !== 'Scanning and publishing' && <Button onClick={() => row.controller?.abort()}>Pause</Button>}
-        {!row.controller && row.file && ['Paused', 'Failed'].includes(row.state) && <Button onClick={() => update(row.key, { state: 'Queued' })}>Resume / retry</Button>}
-        {!row.controller && <Button onClick={() => cancel(row)}>{['Complete', 'Skipped'].includes(row.state) ? 'Clear' : 'Cancel'}</Button>}
-      </div>{row.error && <p role="alert" className="text-red-400">{row.error}</p>}
-    </div>)}</div>
-  </section>;
-}
+  useImperativeHandle(ref, () => ({ pickFiles: () => input.current?.click(), pickFolder: () => folder.current?.click(), drop: event => void drop(event) }));
+  return <>
+    <input ref={input} type="file" multiple hidden data-upload-instance={serverId} onChange={e => { enqueue(Array.from(e.target.files ?? []).map(file => ({ file, relative: file.name }))); e.target.value = ''; }} />
+    <input ref={folder} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={e => { enqueue(Array.from(e.target.files ?? []).map(file => ({ file, relative: file.webkitRelativePath || file.name }))); e.target.value = ''; }} />
+    <section aria-label="Upload queue" hidden={!showOptions && !rows.length && !error} className="space-y-4 border-b border-surface-700 p-4">
+      {showOptions && <div className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="If a file already exists"><Select value={collision} onChange={e => setCollision(e.target.value)}><option value="skip">Skip it</option><option value="rename">Keep both (rename the new one)</option><option value="replace">Replace it (old one goes to the recycle bin)</option></Select></Field>
+          <Field label="Uploads at the same time"><Select value={concurrency} onChange={e => setConcurrency(+e.target.value)}>{[1, 2, 3, 4].map(n => <option key={n}>{n}</option>)}</Select></Field>
+          <Field label="Speed limit in KiB/s (0 = none)"><Input type="number" min={0} max={1000000} value={rate} onChange={e => setRate(Math.max(0, +e.target.value))} /></Field>
+        </div>
+        <p className="text-xs text-ink-400">Unfinished uploads are kept for 48 hours. To resume one after reopening this page, select the same files again. Empty folders are not uploaded.</p>
+      </div>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      <div aria-live="polite" className="divide-y divide-surface-700 empty:hidden">{rows.map(row => <div key={row.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 text-sm first:pt-0 last:pb-0">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="break-all text-ink-100">{row.path}{row.transfer?.result && row.transfer.result !== row.path ? ` → ${row.transfer.result}` : ''}</p>
+          <div className="mt-1 flex items-center gap-3 text-xs text-ink-400"><progress className="h-1.5 min-w-0 flex-1" max={100} value={row.percent} aria-label={`Upload ${row.path}`} /><span className="shrink-0 tabular-nums">{Math.floor(row.percent)}% · {row.state}</span></div>
+          {row.error && <p role="alert" className="mt-1 text-xs text-red-400">{row.error}</p>}
+        </div>
+        <div className="flex gap-2 empty:hidden">
+          {row.controller && row.state !== 'Scanning and publishing' && <Button onClick={() => row.controller?.abort()}>Pause</Button>}
+          {!row.controller && row.file && ['Paused', 'Failed'].includes(row.state) && <Button onClick={() => update(row.key, { state: 'Queued' })}>Resume / retry</Button>}
+          {!row.controller && <Button variant="ghost" onClick={() => cancel(row)}>{['Complete', 'Skipped'].includes(row.state) ? 'Clear' : 'Cancel'}</Button>}
+        </div>
+      </div>)}</div>
+    </section>
+  </>;
+});

@@ -1,14 +1,14 @@
 # Files, uploads and editing
 
-The instance **Files** tab and the main **Files** page share these features. Host OS file browsing and SFTP retain their own transfer/delete behavior.
+The instance **Files** tab and the main **File Management** page share these features. Host OS file browsing and SFTP retain their own transfer/delete behavior.
 
 ## Upload queue
 
-Select files, select a folder, or drop folders onto the upload area. Relative file paths are preserved; empty folders are not transferred. Every file has its own percentage, state and result. Configure 1–4 concurrent uploads, an aggregate bandwidth target in KiB/s, and a collision policy before starting:
+Use **Upload files** or **Upload folder**, or drop files and folders anywhere on the file list. They go into the folder you have open. Relative file paths are preserved; empty folders are not transferred. Every file has its own percentage, state and result. Under **Upload options**, set how many files upload at the same time (1–4), a speed limit in KiB/s, and what happens if a file already exists:
 
-- **Skip existing** is the default.
-- **Rename incoming** appends a numbered suffix.
-- **Replace** moves the previous file into the recycle bin before publishing the replacement. Directories cannot be replaced by files.
+- **Skip it** is the default.
+- **Keep both** appends a numbered suffix.
+- **Replace it** moves the previous file into the recycle bin before publishing the replacement. Directories cannot be replaced by files.
 
 Transfers use verified 1 MiB SHA-256 chunks, with durable offsets and private staging outside the instance. Pause stops at a verified chunk boundary. Network failures retry three times; use **Resume / retry** afterward. Cancel releases staging storage. Scanning/publication cannot be cancelled once it begins.
 

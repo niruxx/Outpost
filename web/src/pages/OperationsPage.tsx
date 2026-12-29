@@ -13,7 +13,7 @@ import { useConfirm } from '../components/ConfirmDialog.js';
 import { FleetBulkPanel, PermissionsInspector } from './WorkspacePanels.js';
 import { AntivirusPanel } from '../components/AntivirusPanel.js';
 import { CapabilityMatrixPanel } from './CompatibilityPage.js';
-import { FleetCapacityPanel, HostEnrollmentPanel, FleetRecoveryPanel, BillingPanel, ExtensionAdminPanel, CommunityCatalogPanel } from './FleetAdvancedPanels.js';
+import { FleetCapacityPanel, HostEnrollmentPanel, FleetRecoveryPanel, BillingPanel, CommunityCatalogPanel } from './FleetAdvancedPanels.js';
 const message = (e: unknown) => e instanceof Error ? e.message : 'Request failed';
 interface Policy { enabled: boolean; reserveMemoryMb: number; maxInstances: number; tags: string[] }
 interface Node { id: string; name: string; url: string; error: string | null; policy: Policy; inventory: { info: { hostname: string; platform: string; cpus: number; totalMemoryMb: number; freeMemoryMb: number; reservedMemoryMb: number }; servers: { id: string; name: string; platform: string; status: ServerStatus; port: number }[]; pools: { id: string; name: string }[] } | null }
@@ -29,8 +29,7 @@ export function OperationsPage() {
       { id: 'capacity', label: 'Capacity & placement', icon: 'port', description: 'Explain placement and reserve memory, CPU, disk and port bundles.', content: <FleetCapacityPanel /> },
       { id: 'recovery', label: 'Fleet recovery', icon: 'backup', description: 'Prepare verified standbys and review a fenced host evacuation.', content: <FleetRecoveryPanel /> },
       { id: 'billing', label: 'Billing integrations', icon: 'key', description: 'Plans and signed lifecycle events, including the WHMCS module.', content: <BillingPanel /> },
-      { id: 'extensions', label: 'Extension SDK', icon: 'plugin', description: 'Review versioned pages, backend actions and game adapters.', content: <ExtensionAdminPanel /> },
-      { id: 'community', label: 'Community catalog', icon: 'plugin', description: 'Trust signed sources and review immutable package versions.', content: <CommunityCatalogPanel /> },
+      { id: 'community', label: 'Community catalog', icon: 'plugin', description: 'Trust signed sources and import exact template versions.', content: <CommunityCatalogPanel /> },
       { id: 'bulk', label: 'Fleet bulk actions', icon: 'checklist', description: 'Review and apply actions or configuration across hosts.', content: <FleetBulkPanel /> },
       { id: 'permissions', label: 'Permissions inspector', icon: 'shieldCheck', description: 'Explain what a selected user can access and why.', content: <PermissionsInspector /> },
       { id: 'antivirus', label: 'Antivirus', icon: 'shieldCheck', description: 'Upload protection, instance scans, schedules and quarantine on this host.', content: <AntivirusPanel /> },

@@ -328,7 +328,6 @@ CREATE TABLE IF NOT EXISTS billing_connections (id TEXT PRIMARY KEY, name TEXT N
 CREATE TABLE IF NOT EXISTS billing_plans (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS billing_services (connection_id TEXT NOT NULL, external_id TEXT NOT NULL, user_id TEXT NOT NULL, server_id TEXT, plan_id TEXT NOT NULL, state TEXT NOT NULL, expires INTEGER, data TEXT NOT NULL, PRIMARY KEY(connection_id,external_id));
 CREATE TABLE IF NOT EXISTS billing_events (connection_id TEXT NOT NULL, event_id TEXT NOT NULL, request_hash TEXT NOT NULL, state TEXT NOT NULL, result TEXT, at INTEGER NOT NULL, PRIMARY KEY(connection_id,event_id));
-CREATE TABLE IF NOT EXISTS panel_extensions (id TEXT PRIMARY KEY, manifest TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0, provenance TEXT NOT NULL, history TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS community_sources (id TEXT PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, public_key TEXT NOT NULL, manifest TEXT, synced_at INTEGER, enabled INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS community_pins (source_id TEXT NOT NULL, package_id TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(source_id,package_id,version));
 CREATE TABLE IF NOT EXISTS community_installations (package_id TEXT NOT NULL, source_id TEXT NOT NULL, kind TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, target_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(package_id,source_id));

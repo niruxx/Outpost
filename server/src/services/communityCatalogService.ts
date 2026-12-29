@@ -3,7 +3,6 @@ import { db, prep } from '../db/db.js';
 import { HttpError } from '../utils/asyncHandler.js';
 import { trustedTransport, fetchBounded, sha256, plainId, requireFleetAdmin } from './fleetSecurity.js';
 import { validateTemplate, saveTemplate, getTemplate } from './templateService.js';
-import { extensionReview, installExtension, extensionRows } from './extensionService.js';
 interface CatalogRelease {
     version: string;
     url: string;
@@ -13,7 +12,7 @@ interface CatalogRelease {
 interface CatalogEntry {
     id: string;
     name: string;
-    kind: 'template' | 'extension';
+    kind: 'template';
     releases: CatalogRelease[];
 }
 interface CatalogManifest {
@@ -31,7 +30,9 @@ interface Source {
     synced_at: number | null;
     enabled: number;
 }
-export function catalogSources() { return (prep('SELECT * FROM community_sources ORDER BY name').all() as unknown as Source[]).map(s => ({ ...s, publicKey: s.public_key, manifest: s.manifest ? JSON.parse(s.manifest) as CatalogManifest : null, fingerprint: sha256(Buffer.from(s.public_key, 'hex')) })); }
+/** Catalogs may still list extensions, which Outpost no longer supports; those entries are left out. */
+function templatesOnly(manifest: CatalogManifest): CatalogManifest { return { ...manifest, entries: manifest.entries.filter(e => e.kind === 'template') }; }
+export function catalogSources() { return (prep('SELECT * FROM community_sources ORDER BY name').all() as unknown as Source[]).map(s => ({ ...s, publicKey: s.public_key, manifest: s.manifest ? templatesOnly(JSON.parse(s.manifest) as CatalogManifest) : null, fingerprint: sha256(Buffer.from(s.public_key, 'hex')) })); }
 export function addCatalogSource(input: Record<string, unknown>) {
     const name = String(input.name ?? '').trim(), url = trustedTransport(input.url).toString(), publicKey = String(input.publicKey ?? '');
     if (!name || name.length > 100 || !/^[a-f0-9]{64}$/i.test(publicKey))
@@ -60,15 +61,16 @@ export async function syncCatalog(id: string) {
     const key = crypto.createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(s.public_key, 'hex')]), type: 'spki', format: 'der' });
     if (!crypto.verify(null, Buffer.from(envelope.manifest), key, Buffer.from(envelope.signature, 'base64')))
         throw new HttpError(422, 'Catalog signature verification failed');
-    const m = JSON.parse(envelope.manifest) as CatalogManifest;
+    let m = JSON.parse(envelope.manifest) as CatalogManifest;
     if (m.schemaVersion !== 1 || typeof m.publisher !== 'string' || !m.publisher || m.publisher.length > 200 || !Number.isFinite(Date.parse(m.generatedAt)) || !Array.isArray(m.entries) || m.entries.length > 200)
         throw new HttpError(400, 'Invalid catalog manifest');
     const old = s.manifest ? JSON.parse(s.manifest) as CatalogManifest : null;
     if (old && Date.parse(m.generatedAt) < Date.parse(old.generatedAt))
         throw new HttpError(409, 'Catalog rollback detected; review/re-add the source explicitly');
+    m = templatesOnly(m);
     for (const entry of m.entries) {
         plainId(entry.id, 'package ID');
-        if (!['template', 'extension'].includes(entry.kind) || typeof entry.name !== 'string' || entry.name.length > 100 || !Array.isArray(entry.releases) || !entry.releases.length || entry.releases.length > 50)
+        if (typeof entry.name !== 'string' || entry.name.length > 100 || !Array.isArray(entry.releases) || !entry.releases.length || entry.releases.length > 50)
             throw new HttpError(400, 'Invalid catalog entry');
         for (const release of entry.releases) {
             if (!/^\d+\.\d+\.\d+$/.test(release.version) || !/^[a-f0-9]{64}$/.test(release.sha256) || typeof release.summary !== 'string' || release.summary.length > 2000)
@@ -103,7 +105,7 @@ export async function syncCatalog(id: string) {
     return m;
 }
 export async function reviewCatalogRelease(sourceId: string, packageId: string, version: string) {
-    const s = source(sourceId), m = s.manifest ? JSON.parse(s.manifest) as CatalogManifest : null, entry = m?.entries.find(e => e.id === packageId), release = entry?.releases.find(r => r.version === version);
+    const s = source(sourceId), m = s.manifest ? templatesOnly(JSON.parse(s.manifest) as CatalogManifest) : null, entry = m?.entries.find(e => e.id === packageId), release = entry?.releases.find(r => r.version === version);
     if (!entry || !release)
         throw new HttpError(404, 'Sync and select an exact catalog version');
     const bytes = await fetchBounded(release.url, {}, 2 * 1024 * 1024);
@@ -111,9 +113,7 @@ export async function reviewCatalogRelease(sourceId: string, packageId: string, 
         throw new HttpError(422, 'Package download digest mismatch');
     const raw = JSON.parse(bytes.toString('utf8'));
     const installed = prep('SELECT * FROM community_installations WHERE package_id=? AND source_id=?').get(packageId, sourceId);
-    const review = entry.kind === 'extension' ? extensionReview(raw) : { template: validateTemplate(raw), permissions: ['Administrator template import'], digest: sha256(JSON.stringify(validateTemplate(raw))) };
-    if (entry.kind === 'extension' && ('manifest' in review) && review.manifest.version !== version)
-        throw new HttpError(409, 'Extension version differs from catalog pin');
+    const template = validateTemplate(raw), review = { template, permissions: ['Administrator template import'], digest: sha256(JSON.stringify(template)) };
     return { sourceId, packageId, version, kind: entry.kind, publisher: m!.publisher, sourceFingerprint: sha256(Buffer.from(s.public_key, 'hex')), url: release.url, digest: release.sha256, summary: release.summary, installed: installed ?? null, review };
 }
 export async function installCatalogRelease(owner: string, input: Record<string, unknown>) {
@@ -124,16 +124,8 @@ export async function installCatalogRelease(owner: string, input: Record<string,
     if (input.digest !== review.digest || input.sourceFingerprint !== review.sourceFingerprint)
         throw new HttpError(409, 'Review/source digest changed');
     const provenance = { sourceId: review.sourceId, publisher: review.publisher, sourceFingerprint: review.sourceFingerprint, url: review.url, digest: review.digest, version: review.version, installedAt: Date.now(), installedBy: owner };
-    let targetId: string;
-    if (review.kind === 'extension' && 'manifest' in review.review) {
-        targetId = installExtension(review.review.manifest, review.review.digest, provenance).id;
-    }
-    else if ('template' in review.review) {
-        targetId = saveTemplate(review.review.template, owner);
-    }
-    else
-        throw new HttpError(400, 'Package kind mismatch');
+    const targetId = saveTemplate(review.review.template, owner);
     prep('INSERT INTO community_installations(package_id,source_id,kind,version,digest,target_id,at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(package_id,source_id) DO UPDATE SET version=excluded.version,digest=excluded.digest,target_id=excluded.target_id,at=excluded.at').run(review.packageId, review.sourceId, review.kind, review.version, review.digest, targetId, Date.now());
-    return { targetId, provenance, enabled: false };
+    return { targetId, provenance };
 }
 export function catalogInstallations() { return prep('SELECT * FROM community_installations ORDER BY at DESC').all(); }

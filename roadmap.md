@@ -62,10 +62,9 @@ Implemented in **Game workflows** and **Reliability**. See the [capability matri
 - [x] Capacity planning across linked hosts, including reserved resources, auxiliary ports and placement explanations. Transactional resource/port-bundle reservations, resume/release and admission explanations.
 - [x] Controlled instance evacuation and failover using verified backups and available host capacity, with game-specific recovery limits made explicit. Stopped-instance standbys, persistent source/destination fences, reviewed activation and rollback.
 - [x] Billing lifecycle integration with WHMCS or Paymenter for provisioning, plan limits, renewal, suspension and termination. WHMCS module and signed, replay-protected lifecycle API with retained termination archives.
-- [x] A versioned panel extension SDK for adding UI pages, backend capabilities, game adapters and integrations, with declared permissions and compatibility checks. SDK v1 sandboxed pages, external backend actions and declarative native adapters.
-- [x] A curated community template/extension catalog with version pinning, update review and provenance information, extending existing template import/export. Administrator-trusted Ed25519 sources and immutable reviewed package digests.
+- [x] A curated community template catalog with version pinning, update review and provenance information, extending existing template import/export. Administrator-trusted Ed25519 sources and immutable reviewed package digests.
 
-See [fleet operations, deployment prerequisites and v1 recovery limits](docs/fleet-integrations.md) and the [extension SDK](sdk/README.md). Production Linux enrollment, WHMCS deployment and live cross-host game certification are separate validation work; local checks use disposable fixtures and Chromium.
+See [fleet operations, deployment prerequisites and v1 recovery limits](docs/fleet-integrations.md). Production Linux enrollment, WHMCS deployment and live cross-host game certification are separate validation work; local checks use disposable fixtures and Chromium.
 
 ## Compatibility and release quality
 

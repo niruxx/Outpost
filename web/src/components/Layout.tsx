@@ -94,7 +94,6 @@ function useDestinations(): Destination[] {
     { to: '/dashboard', label: 'Dashboard', icon: 'grid', group: 'workspace' },
     { to: '/files', label: 'File Management', icon: 'folder', group: 'workspace' },
     { to: '/compatibility', label: 'Compatibility', icon: 'checklist', group: 'workspace' },
-    { to: '/extensions', label: 'Extensions', icon: 'plugin', group: 'workspace' },
     { to: '/configuration/operations', label: 'Operations', icon: 'node', group: 'administration' },
     { to: '/jobs', label: 'Job center', icon: 'clock', group: 'administration' },
     admin && { to: '/users', label: 'Users', icon: 'users', group: 'administration' },

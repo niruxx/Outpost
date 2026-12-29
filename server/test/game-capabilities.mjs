@@ -53,6 +53,5 @@ try{
    await viewport(390,844);await navigate('/compatibility');await text('Game compatibility and validation');await until(()=>evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'matrix has contained horizontal scrolling');await fs.mkdir(path.resolve('artifacts/game-capabilities'),{recursive:true});await captureScreenshot(path.resolve('artifacts/game-capabilities/matrix-mobile.png'));
   });
  }
- const example=JSON.parse(await fs.readFile('sdk/examples/instance-overview.json','utf8'));assert(example.id);
  console.log('Game capabilities: all built-in profiles, OS rules, setup/permission/status blockers, unknown versions, current grants and '+(process.env.OUTPOST_TEST_BROWSER_UI==='1'?'Chromium filters / guarded tabs / mobile matrix':'API contracts')+' passed. No live games were started.');
 }finally{if(http){http.closeAllConnections();await new Promise(r=>http.close(r));}db.close();await fs.rm(root,{recursive:true,force:true});}

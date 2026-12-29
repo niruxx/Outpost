@@ -6,7 +6,6 @@ import * as capacity from '../services/fleetCapacityService.js';
 import * as enrollment from '../services/hostEnrollmentService.js';
 import * as recovery from '../services/fleetRecoveryService.js';
 import * as billing from '../services/billingService.js';
-import * as extensions from '../services/extensionService.js';
 import * as community from '../services/communityCatalogService.js';
 import { logAudit } from '../services/userService.js';
 import { nodeProvisionIdentity, provisionOnNode } from './operations.routes.js';
@@ -89,45 +88,6 @@ fleetAdvancedRouter.post('/billing/plans', (req, res, next) => {
         next(e);
     }
 });
-fleetAdvancedRouter.get('/extensions', (_req, res) => res.json({ sdkVersion: 1, panelVersion: extensions.PANEL_VERSION, extensions: extensions.extensionRows() }));
-fleetAdvancedRouter.post('/extensions/review', (req, res, next) => {
-    try {
-        res.json(extensions.extensionReview(req.body));
-    }
-    catch (e) {
-        next(e);
-    }
-});
-fleetAdvancedRouter.post('/extensions/install', (req, res, next) => {
-    try {
-        res.status(201).json(extensions.installExtension(req.body?.manifest, req.body?.digest, { kind: 'local-admin-import', owner: req.auth!.sub, at: Date.now() }));
-        audit(req, 'extension.install');
-    }
-    catch (e) {
-        next(e);
-    }
-});
-fleetAdvancedRouter.post('/extensions/:id/enabled', (req, res, next) => {
-    try {
-        if (typeof req.body?.enabled !== 'boolean')
-            throw new HttpError(400, 'enabled must be boolean');
-        extensions.toggleExtension(req.params.id, req.body.enabled);
-        audit(req, 'extension.toggle', req.params.id);
-        res.json({ ok: true });
-    }
-    catch (e) {
-        next(e);
-    }
-});
-fleetAdvancedRouter.post('/extensions/:id/rollback', (req, res, next) => {
-    try {
-        res.json(extensions.rollbackExtension(req.params.id));
-        audit(req, 'extension.rollback', req.params.id);
-    }
-    catch (e) {
-        next(e);
-    }
-});
 fleetAdvancedRouter.get('/community', (_req, res) => res.json({ sources: community.catalogSources(), installations: community.catalogInstallations() }));
 fleetAdvancedRouter.post('/community/sources', (req, res, next) => {
     try {
@@ -179,18 +139,6 @@ billingInboundRouter.post('/events/:connectionId', express.raw({ type: 'applicat
     const id = req.get('X-Outpost-Event-Id') ?? '', connection = billing.verifyBillingSignature(req.params.connectionId, id, req.get('X-Outpost-Timestamp') ?? '', req.get('X-Outpost-Signature') ?? '', req.body);
     res.set('Cache-Control', 'no-store').json(await billing.acceptBillingEvent(req, connection, id, req.body));
 }));
-export const extensionUserRouter = Router();
-extensionUserRouter.use(requireAuth);
-extensionUserRouter.get('/', (req, res) => res.json({ extensions: extensions.extensionRows().filter(r => r.enabled).map(r => ({ id: r.id, name: r.manifest.name, version: r.manifest.version, pages: r.manifest.pages.map(p => ({ id: p.id, title: p.title, permissions: p.permissions })) })) }));
-extensionUserRouter.get('/:id/pages/:page', (req, res, next) => {
-    try {
-        res.json(extensions.extensionPage(req, req.params.id, req.params.page, typeof req.query.serverId === 'string' ? req.query.serverId : undefined));
-    }
-    catch (e) {
-        next(e);
-    }
-});
-extensionUserRouter.post('/:id/actions/:action', asyncHandler(async (req, res) => { const result = await extensions.invokeExtension(req, req.params.id, req.params.action, req.body?.input, typeof req.query.serverId === 'string' ? req.query.serverId : undefined); logAudit(req.auth!.sub, req.auth!.username, 'extension.action', typeof req.query.serverId === 'string' ? req.query.serverId : undefined, req.params.id + ':' + req.params.action); res.json(result); }));
 export const capacityNodeRouter = Router();
 capacityNodeRouter.get('/', (_req, res) => res.json(capacity.localCapacity()));
 capacityNodeRouter.post('/reserve', (req, res, next) => {

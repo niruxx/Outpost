@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { Button, Card, CardTitle, ErrorText, Input, Select } from '../components/ui.js';
 import { useConfirm } from '../components/ConfirmDialog.js';
@@ -308,58 +307,6 @@ export function BillingPanel() {
         }}>Save billing plan</Button>{ctl.data.plans.map(p => <p className="break-all text-sm" key={p.id}>{p.name} · {p.id} · {p.memoryMb} MiB / {p.cpuPercent}% CPU / {p.diskMb} MiB disk</p>)}</Card>
     <Card className="space-y-3 p-5"><CardTitle>Billing services and deliveries</CardTitle>{ctl.data.services.map(s => <p className="break-all text-sm" key={s.connection_id + ':' + s.external_id}>{s.external_id} · {s.state} · user {s.user_id} · instance {s.server_id ?? 'none'}{s.expires ? ` · period end ${new Date(s.expires).toLocaleString()}` : ''}</p>)}{ctl.data.events.map(e => <details className="rounded border border-surface-700 p-2" key={e.connection_id + e.event_id}><summary>{e.state} · {new Date(e.at).toLocaleString()} · {e.event_id}</summary><pre className="overflow-auto whitespace-pre-wrap break-all text-xs">{e.result}</pre></details>)}<p className="text-xs text-ink-400">A processing/interrupted delivery needs operator review before another create request. Disabling a connection pauses inbound lifecycle actions and expiry automation. Manual administrator suspensions are preserved on renewal.</p></Card><ErrorText>{ctl.error}</ErrorText></div>;
 }
-interface ExtensionRow {
-    id: string;
-    enabled: boolean;
-    manifest: {
-        id: string;
-        name: string;
-        version: string;
-        description: string;
-        gameAdapters: {
-            id: string;
-        }[];
-    };
-    provenance: unknown;
-    history: unknown[];
-}
-interface ExtensionReview {
-    manifest: unknown;
-    digest: string;
-    currentVersion: string | null;
-    permissions: string[];
-    addedPermissions: string[];
-    backend: string | null;
-    gameAdapters: string[];
-    boundary: string;
-}
-export function ExtensionAdminPanel() {
-    const ctl = useFleet<{
-        sdkVersion: number;
-        panelVersion: string;
-        extensions: ExtensionRow[];
-    }>('/extensions', { sdkVersion: 1, panelVersion: '', extensions: [] }), confirm = useConfirm();
-    const [manifest, setManifest] = useState(''), [review, setReview] = useState<ExtensionReview | null>(null);
-    return <div className="space-y-4"><Card className="space-y-3 p-5"><CardTitle>Versioned extension SDK</CardTitle><p className="text-sm text-ink-400">SDK {ctl.data.sdkVersion} · Outpost {ctl.data.panelVersion}. Pages run in isolated iframes; backend calls and native game adapters use declared permissions and compatibility checks. Panel-process JavaScript and arbitrary package installation are not supported. SDK files and an example are provided under sdk/.</p><Link className="text-accent-400 underline" to="/extensions">Open enabled extension pages</Link><Field label="Extension manifest JSON"><textarea aria-label="Extension manifest" className={area} value={manifest} onChange={e => { setManifest(e.target.value); setReview(null); }}/></Field><Button disabled={ctl.busy} onClick={async () => {
-            try {
-                const r = await ctl.perform<ExtensionReview>('/extensions/review', JSON.parse(manifest));
-                if (r)
-                    setReview(r);
-            }
-            catch (e) {
-                ctl.setError((e as Error).message);
-            }
-        }}>Review extension</Button>{review && <><p>Current version: {review.currentVersion ?? 'not installed'}</p><p className="break-all text-xs">Review SHA-256: {review.digest}</p><p>Permissions: {review.permissions.join(', ') || 'Administrator only'}</p><p className="text-amber-400">New permissions: {review.addedPermissions.join(', ') || 'none'}</p><p className="break-all">Backend: {review.backend ?? 'none'}</p><p className="text-xs text-ink-400">{review.boundary}</p><details><summary>Full reviewed manifest</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(review.manifest, null, 2)}</pre></details><Button disabled={ctl.busy} onClick={async () => {
-                if (await confirm({ title: 'Install reviewed extension', message: 'Install this exact reviewed digest? It remains disabled until you explicitly enable it.', confirmLabel: 'Install disabled' })) {
-                    const r = await ctl.perform('/extensions/install', { manifest: review.manifest, digest: review.digest });
-                    if (r)
-                        setReview(null);
-                }
-            }}>Install reviewed extension (disabled)</Button></>}</Card>{ctl.data.extensions.map(e => <Card key={e.id} className="space-y-2 p-4"><h2>{e.manifest.name} {e.manifest.version} · {e.enabled ? 'Enabled' : 'Disabled'}</h2><p className="text-sm">{e.manifest.description}</p><p className="text-xs">Game adapters: {e.manifest.gameAdapters.map(g => g.id).join(', ') || 'none'}</p><Button disabled={ctl.busy} onClick={() => ctl.perform(`/extensions/${e.id}/enabled`, { enabled: !e.enabled })}>{e.enabled ? 'Disable' : 'Enable'} extension</Button> <Button disabled={ctl.busy || !e.history.length} onClick={async () => {
-                if (await confirm({ title: 'Roll back extension', message: 'Restore the previous retained manifest as a disabled version? Instances using its adapters must be migrated first.', confirmLabel: 'Restore previous version' }))
-                    await ctl.perform(`/extensions/${e.id}/rollback`);
-            }}>Restore previous version</Button><details><summary>Provenance</summary><pre className="overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(e.provenance, null, 2)}</pre></details></Card>)}<ErrorText>{ctl.error}</ErrorText></div>;
-}
 interface CommunitySource {
     id: string;
     name: string;
@@ -398,7 +345,7 @@ export function CommunityCatalogPanel() {
         installations: unknown[];
     }>('/community', { sources: [], installations: [] }), confirm = useConfirm();
     const [name, setName] = useState(''), [url, setUrl] = useState(''), [publicKey, setKey] = useState(''), [review, setReview] = useState<CommunityReview | null>(null);
-    return <div className="space-y-4"><Card className="space-y-3 p-5"><CardTitle>Curated community catalog</CardTitle><p className="text-sm text-ink-400">Trust a curator's Ed25519 public key, sync its signed catalog and review an exact version/digest before installing. Signed provenance identifies a publisher; it does not certify package safety. No automatic update or enable step is performed.</p><div className="grid gap-3 sm:grid-cols-2"><Field label="Curator label"><Input value={name} onChange={e => setName(e.target.value)}/></Field><Field label="Signed catalog HTTPS URL"><Input value={url} onChange={e => setUrl(e.target.value)}/></Field></div><Field label="Publisher Ed25519 public key (64 hex characters)"><Input value={publicKey} onChange={e => setKey(e.target.value)}/></Field><Button disabled={ctl.busy} onClick={async () => {
+    return <div className="space-y-4"><Card className="space-y-3 p-5"><CardTitle>Curated community catalog</CardTitle><p className="text-sm text-ink-400">Trust a curator's Ed25519 public key, sync its signed catalog and review an exact version/digest before installing. Signed provenance identifies a publisher; it does not certify package safety. Nothing is updated automatically.</p><div className="grid gap-3 sm:grid-cols-2"><Field label="Curator label"><Input value={name} onChange={e => setName(e.target.value)}/></Field><Field label="Signed catalog HTTPS URL"><Input value={url} onChange={e => setUrl(e.target.value)}/></Field></div><Field label="Publisher Ed25519 public key (64 hex characters)"><Input value={publicKey} onChange={e => setKey(e.target.value)}/></Field><Button disabled={ctl.busy} onClick={async () => {
             if (await confirm({ title: 'Trust catalog publisher', message: 'Verify this public key through the publisher before trusting it. Syncing never installs packages automatically.', confirmLabel: 'Add trusted source' }))
                 await ctl.perform('/community/sources', { name, url, publicKey });
         }}>Add trusted source</Button></Card>
@@ -408,7 +355,7 @@ export function CommunityCatalogPanel() {
                                 setReview(r);
                         }}>Review pinned version</Button></div>)}</div>)}</>}</Card>)}
     {review && <Card className="space-y-3 p-5"><h2>Review {review.packageId} {review.version}</h2><p>{review.publisher} · {review.kind}</p><p className="break-all text-xs">Publisher key: {review.sourceFingerprint} · package SHA-256: {review.digest}</p><Result value={review.review}/><Button disabled={ctl.busy} onClick={async () => {
-                if (await confirm({ title: 'Install pinned community package', message: 'Re-download and verify the exact package digest and trusted source key before importing? Extensions remain disabled.', confirmLabel: 'Install reviewed pin' })) {
+                if (await confirm({ title: 'Install pinned community package', message: 'Re-download and verify the exact package digest and trusted source key before importing?', confirmLabel: 'Install reviewed pin' })) {
                     const r = await ctl.perform('/community/install', { sourceId: review.sourceId, packageId: review.packageId, version: review.version, digest: review.digest, sourceFingerprint: review.sourceFingerprint });
                     if (r)
                         setReview(null);

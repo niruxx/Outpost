@@ -140,7 +140,6 @@ export function CommandPalette() {
       [true, 'Overview', 'home', '/', 'home host metrics servers events'],
       [true, 'Instances', 'instances', '/instances', 'servers list'],
       [true, 'Dashboard', 'grid', '/dashboard', 'widgets customize health players backups'],
-      [true, 'Extensions', 'plugin', '/extensions', 'plugin SDK custom pages'],
       [true, 'Game compatibility', 'checklist', '/compatibility', 'capabilities version OS prerequisites tested matrix'],
       [true, 'Job center', 'clock', '/jobs', 'progress installs updates imports transfers failures logs'],
       [admin, 'Fleet bulk actions', 'checklist', '/configuration/operations?section=bulk', 'batch hosts retry configuration import preview'],

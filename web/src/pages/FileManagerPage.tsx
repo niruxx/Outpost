@@ -67,7 +67,8 @@ export function FileManagerPage() {
                 </option>
               ))}
             </Select>
-            <Card className="hidden h-fit p-2 lg:block">
+            <Card className="sticky top-4 hidden max-h-[calc(100dvh-7rem)] self-start overflow-y-auto p-2 lg:block">
+              <h2 className="px-2 pb-2 pt-1 text-xs font-medium text-ink-400">Instances</h2>
               {servers.map((s) => {
                 const active = s.id === serverId;
                 return (

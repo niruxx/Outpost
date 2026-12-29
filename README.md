@@ -839,7 +839,7 @@ Optional [ClamAV malware protection](docs/antivirus.md) adds upload-time scannin
 
 [Game workflows and reliability](docs/game-reliability-workflows.md) covers Minecraft sleep/wake, port bundles, managed mod update plans, staging/promotion, world import checks, configuration profiles, moderation, tournament records, optional spark/FastDL/Discord integrations, health alerts, maintenance, deduplicated/verified backups and troubleshooting exports.
 
-[Fleet, integrations and extensibility](docs/fleet-integrations.md) covers reviewed SSH host enrollment, capacity reservations, verified fenced recovery, WHMCS billing lifecycle integration, the versioned extension SDK and signed community catalogs. These controls are under Settings → Operations; deployment prerequisites and recovery limits are documented in the guide.
+[Fleet and integrations](docs/fleet-integrations.md) covers reviewed SSH host enrollment, capacity reservations, verified fenced recovery, WHMCS billing lifecycle integration and signed community catalogs. These controls are under Settings → Operations; deployment prerequisites and recovery limits are documented in the guide.
 
 [Game compatibility matrix](docs/game-capability-matrix.md) publishes recorded checks by game, fixture version/loader and host OS. The panel’s Compatibility page and per-instance Capabilities tab explain unavailable controls and setup requirements. Fixture/browser coverage is kept separate from live game-build certification.
 

@@ -21,7 +21,6 @@ const fleet=await import('../dist/services/fleetService.js');
 const recovery=await import('../dist/services/fleetRecoveryService.js');
 const billing=await import('../dist/services/billingService.js');
 const enrollment=await import('../dist/services/hostEnrollmentService.js');
-const extensions=await import('../dist/services/extensionService.js');
 const catalog=await import('../dist/services/communityCatalogService.js');
 const templates=await import('../dist/services/templateService.js');
 const allocations=await import('../dist/services/allocationService.js');
@@ -36,8 +35,6 @@ const routers=await import('../dist/routes/fleetAdvanced.routes.js');
 const {nodeLinkRouter}=await import('../dist/routes/nodeLink.routes.js');
 const {operationsRouter}=await import('../dist/routes/operations.routes.js');
 const {unseal,sha256}=await import('../dist/services/fleetSecurity.js');
-const {STEAM_GAME_PRESETS}=await import('../dist/services/steamGames.js');
-const {GAME_PROFILES}=await import('../dist/services/gameControlProfiles.js');
 const originalFetch=globalThis.fetch,total=os.totalmem,free=os.freemem;
 os.totalmem=()=>64*1024**3;os.freemem=()=>48*1024**3;
 const upstream=new Map();
@@ -54,11 +51,10 @@ const results=[];
 try{
  const admin=users.createUser('fleet-owner','fixture-password-123','admin'),viewer=users.createUser('fleet-viewer','fixture-password-123','viewer');
  const token=u=>createToken(u.id,u.username,u.role);let browserUser=admin;
- let browserSummaryCalls=0;const app=express();
- app.use((q,_r,next)=>{if(q.path.includes("/actions/summary"))browserSummaryCalls++;next();});
+ const app=express();
  app.use((q,_r,next)=>{if(q.headers.authorization==='Bearer browser-fixture')q.headers.authorization='Bearer '+token(browserUser);next();});
  app.use('/api/billing',routers.billingInboundRouter);app.use(express.json({limit:'3mb'}));
- app.use('/api/fleet',routers.fleetAdvancedRouter);app.use('/api/fleet-enrollment',routers.enrollmentPublicRouter);app.use('/api/fleet-recovery',routers.recoveryDownloadRouter);app.use('/api/extensions',routers.extensionUserRouter);app.use('/api/node-link',nodeLinkRouter);app.use('/api/operations',operationsRouter);app.use('/api/auth',authRouter);
+ app.use('/api/fleet',routers.fleetAdvancedRouter);app.use('/api/fleet-enrollment',routers.enrollmentPublicRouter);app.use('/api/fleet-recovery',routers.recoveryDownloadRouter);app.use('/api/node-link',nodeLinkRouter);app.use('/api/operations',operationsRouter);app.use('/api/auth',authRouter);
  app.use((e,_q,r,_next)=>r.status(e.status??500).json({error:e.message}));
  http=app.listen(0,'127.0.0.1');await once(http,'listening');const origin='http://127.0.0.1:'+http.address().port;
  const request=(route,body,user=admin,method=body===undefined?'GET':'POST')=>fetch(origin+route,{method,headers:{Authorization:'Bearer '+token(user),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -84,33 +80,12 @@ try{
  const expireId=crypto.randomUUID();capacity.reserveLocalCapacity(expireId,budget);prep('UPDATE fleet_capacity_leases SET expires=0 WHERE id=?').run(expireId);assert.throws(()=>capacity.reserveLocalCapacity(expireId,budget),{status:409});
  results.push('Capacity explanations, bundle exclusion, expiry, limits and provisioning replay');
 
- const bridge=await fs.readFile(path.resolve('sdk/browser.js'),'utf8');
- const manifest={format:'outpost-extension',sdkVersion:1,id:'fixture-sdk',name:'Fixture SDK',version:'1.0.0',author:'Outpost test',description:'Fixture extension',minPanelVersion:'1.0.0',pages:[{id:'overview',title:'Fixture overview',permissions:['files.read'],html:'<h1>Fixture extension page</h1><pre id="result">Waiting</pre><script>'+bridge+'\nwindow.outpost.invoke("summary",{}).then(r=>document.querySelector("#result").textContent=r.name).catch(e=>document.querySelector("#result").textContent=e.message);</script>'},{id:'admin',title:'Admin only',permissions:[],html:'Admin'}],actions:[{id:'summary',title:'Summary',kind:'instance.summary',permissions:['files.read']},{id:'read',title:'Read',kind:'files.read',permissions:['files.read']},{id:'command',title:'Command',kind:'console.command',permissions:['console']}],gameAdapters:[]};
- let review=extensions.extensionReview(manifest);assert.throws(()=>extensions.installExtension(manifest,'incorrect',{}),{status:409});extensions.installExtension(manifest,review.digest,{test:true});
- assert.equal((await request('/api/extensions/fixture-sdk/pages/overview?serverId='+source.id,undefined,viewer)).status,404);extensions.toggleExtension(manifest.id,true);
- const summary=await json('/api/extensions/fixture-sdk/actions/summary?serverId='+source.id,{input:{}},viewer);assert.equal(summary.name,source.name);assert(!('created_by' in summary));
- assert.equal((await request('/api/extensions/fixture-sdk/actions/command?serverId='+source.id,{input:{command:'say test'}},viewer)).status,403);
- assert.equal((await request('/api/extensions/fixture-sdk/pages/admin?serverId='+source.id,undefined,viewer)).status,403);
- assert.equal((await request('/api/extensions/fixture-sdk/actions/read?serverId='+source.id,{input:{path:'../outside'}},viewer)).status,400);
- users.setUserServerAccess(viewer.id,[{serverId:source.id,permissions:[]}]);assert.equal((await request('/api/extensions/fixture-sdk/actions/summary?serverId='+source.id,{input:{}},viewer)).status,403);users.setUserServerAccess(viewer.id,[{serverId:source.id,permissions:['files.read']}]);
- assert.throws(()=>extensions.validateExtension({...manifest,id:undefined}),{status:400});
- assert.throws(()=>extensions.validateExtension({...manifest,minPanelVersion:'99.0.0'}),{status:409});assert.throws(()=>extensions.validateExtension({...manifest,pages:[null]}),{status:400});
- const backendUrl='https://fixture.invalid/action/echo';process.env.OUTPOST_EXTENSION_SECRET_FIXTURE_SDK='backend-fixture-secret';
- upstream.set(backendUrl,init=>{assert.equal(init.headers.Authorization,'Bearer backend-fixture-secret');const payload=JSON.parse(init.body);assert.deepEqual(Object.keys(payload.context).sort(),['serverId','userId']);assert(!init.body.includes(token(viewer)));return Response.json({echo:payload.input});});
- const backendManifest={...manifest,version:'1.1.0',backend:{url:'https://fixture.invalid/action'},actions:[...manifest.actions,{id:'echo',title:'Echo',kind:'backend.request',backendPath:'/echo',permissions:['files.read']}]};
- review=extensions.extensionReview(backendManifest);extensions.installExtension(backendManifest,review.digest,{test:true});extensions.toggleExtension(manifest.id,true);assert.deepEqual(await json('/api/extensions/fixture-sdk/actions/echo?serverId='+source.id,{input:{hello:true}},viewer),{echo:{hello:true}});
- extensions.rollbackExtension(manifest.id);assert.equal(extensions.extensionRows()[0].manifest.version,'1.0.0');assert.equal(extensions.extensionRows()[0].enabled,false);extensions.toggleExtension(manifest.id,true);
- const adapter={id:'x-fixture-sdk-native',label:'Fixture native game',appId:'123456',format:'ini',file:'server.ini',fields:[{key:'ServerName',label:'Name',type:'text',default:'@name'}],notes:['Fixture only'],executable:{linux:'server',win32:'server.exe'},launchArgs:['--port','{port}'],hosts:['linux','win32']};
- const adapterManifest={...manifest,version:'1.2.0',gameAdapters:[adapter]};review=extensions.extensionReview(adapterManifest);extensions.installExtension(adapterManifest,review.digest,{});extensions.toggleExtension(manifest.id,true);assert(GAME_PROFILES.some(g=>g.id===adapter.id));const preset=STEAM_GAME_PRESETS.find(p=>p.id===adapter.id);assert.deepEqual(preset.buildLaunchArgs(source),['--port','25565']);preset.prepareInstance({...source,game_settings:JSON.stringify({controls:{values:{ServerName:'Fixture'},rotation:[]}})});assert.match(await fs.readFile(path.join(instanceDir(source.id),'server.ini'),'utf8'),/ServerName/);
- const dependent=servers.createServerRecord({name:'Adapter dependency',platform:'steam',loader:'steam',version:'latest',minMemoryMb:128,maxMemoryMb:128,serverPort:33300,createdBy:admin.id,steamPreset:adapter.id,steamAppId:adapter.appId});assert.throws(()=>extensions.toggleExtension(manifest.id,false),{status:409});servers.deleteServerRecord(dependent.id);
- results.push('SDK compatibility, isolated actions, current permissions, backend context and native adapter registration');
-
  const template={format:'outpost-template',version:1,name:'Pinned Java',description:'Fixture template',author:'Fixture',exportedAt:new Date().toISOString(),instance:{platform:'java',loader:'vanilla',version:'1.20.1'},variables:[],files:[]};
  const keys=crypto.generateKeyPairSync('ed25519'),publicKey=keys.publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('hex');
- const templateBytes=JSON.stringify(template),extensionBytes=JSON.stringify(manifest);upstream.set('https://fixture.invalid/template.json',templateBytes);upstream.set('https://fixture.invalid/extension.json',extensionBytes);
- const catalogManifest={schemaVersion:1,publisher:'Fixture curator',generatedAt:new Date().toISOString(),entries:[{id:'java-starter',name:'Java starter',kind:'template',releases:[{version:'1.0.0',url:'https://fixture.invalid/template.json',sha256:sha256(templateBytes),summary:'First version'}]},{id:'fixture-sdk',name:'SDK',kind:'extension',releases:[{version:'1.0.0',url:'https://fixture.invalid/extension.json',sha256:sha256(extensionBytes),summary:'First SDK'}]}]};
+ const templateBytes=JSON.stringify(template);upstream.set('https://fixture.invalid/template.json',templateBytes);
+ const catalogManifest={schemaVersion:1,publisher:'Fixture curator',generatedAt:new Date().toISOString(),entries:[{id:'java-starter',name:'Java starter',kind:'template',releases:[{version:'1.0.0',url:'https://fixture.invalid/template.json',sha256:sha256(templateBytes),summary:'First version'}]},{id:'fixture-sdk',name:'SDK',kind:'extension',releases:[{version:'1.0.0',url:'https://fixture.invalid/extension.json',sha256:'e'.repeat(64),summary:'First SDK'}]}]};
  const publish=m=>{const text=JSON.stringify(m);upstream.set('https://fixture.invalid/catalog.json',JSON.stringify({manifest:text,signature:crypto.sign(null,Buffer.from(text),keys.privateKey).toString('base64')}));};publish(catalogManifest);
- const catalogSource=catalog.addCatalogSource({name:'Fixture curator',url:'https://fixture.invalid/catalog.json',publicKey});await catalog.syncCatalog(catalogSource.id);
+ const catalogSource=catalog.addCatalogSource({name:'Fixture curator',url:'https://fixture.invalid/catalog.json',publicKey});await catalog.syncCatalog(catalogSource.id);assert.deepEqual(catalog.catalogSources()[0].manifest.entries.map(e=>e.id),['java-starter'],'Unsupported extension entries are left out');await assert.rejects(catalog.reviewCatalogRelease(catalogSource.id,'fixture-sdk','1.0.0'),{status:404});assert.equal((await request('/api/fleet/extensions')).status,404);
  let pkg=await catalog.reviewCatalogRelease(catalogSource.id,'java-starter','1.0.0');const pin=await catalog.installCatalogRelease(admin.id,pkg);assert.equal(templates.getTemplate(pin.targetId).name,template.name);
  publish({...catalogManifest,entries:[]});await catalog.syncCatalog(catalogSource.id);publish({...catalogManifest,entries:[{...catalogManifest.entries[0],releases:[{...catalogManifest.entries[0].releases[0],sha256:'f'.repeat(64)}]}]});await assert.rejects(catalog.syncCatalog(catalogSource.id),{status:409});publish(catalogManifest);await catalog.syncCatalog(catalogSource.id);
  upstream.set('https://fixture.invalid/template.json','tampered');await assert.rejects(catalog.reviewCatalogRelease(catalogSource.id,'java-starter','1.0.0'),{status:422});upstream.set('https://fixture.invalid/template.json',templateBytes);
@@ -162,17 +137,15 @@ try{
   const {runBrowser}=await import('./browserHarness.mjs');
   app.get('/api/servers',(_q,r)=>r.json({servers:servers.listServers(),metrics:{}}));app.get('/api/users',(_q,r)=>r.json({users:users.listUsers()}));app.use('/api',(_q,r)=>r.status(503).json({error:'Outside fixture scope'}));app.use(express.static(path.resolve('web/dist')));app.get('*',(_q,r)=>r.sendFile(path.resolve('web/dist/index.html')));
   await runBrowser(origin,async({navigate,text,evaluate,until,viewport,captureScreenshot})=>{
-   for(const [section,title] of [['enrollment','Unattended host installation and enrollment'],['capacity','Capacity and placement explanations'],['recovery','Verified evacuation and failover'],['billing','Billing lifecycle connections'],['extensions','Versioned extension SDK'],['community','Curated community catalog']]){await navigate('/configuration/operations?section='+section);await text(title);assert(await evaluate('!!document.querySelector("main")'));}
-   const summaryBefore=browserSummaryCalls;await navigate('/extensions/fixture-sdk/overview?serverId='+source.id);await text('Fixture overview');await until(()=>evaluate("!!document.querySelector('iframe')"),'sandbox frame');assert.equal(await evaluate("document.querySelector('iframe').getAttribute('sandbox')"),'allow-scripts');
-   await until(()=>browserSummaryCalls>summaryBefore,'sandbox page invoked permission-checked summary');assert(await evaluate("document.querySelector('iframe').contentDocument===null"),'Iframe cannot expose its document to the panel origin');
+   for(const [section,title] of [['enrollment','Unattended host installation and enrollment'],['capacity','Capacity and placement explanations'],['recovery','Verified evacuation and failover'],['billing','Billing lifecycle connections'],['community','Curated community catalog']]){await navigate('/configuration/operations?section='+section);await text(title);assert(await evaluate('!!document.querySelector("main")'));}
    await viewport(390,844);await navigate('/configuration/operations?section=capacity');await text('Capacity and placement explanations');assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'No mobile overflow');
    await fs.mkdir(path.resolve('artifacts/fleet-integrations'),{recursive:true});await captureScreenshot(path.resolve('artifacts/fleet-integrations/capacity-mobile.png'));
   });
-  results.push('Six administrator panels, extension iframe sandbox and mobile capacity layout in Chromium');
+  results.push('Five administrator panels and mobile capacity layout in Chromium');
  }
  console.log(results.map((r,i)=>`${i+1}. PASS ${r}`).join('\n'));
 }finally{
- globalThis.fetch=originalFetch;os.totalmem=total;os.freemem=free;delete process.env.OUTPOST_EXTENSION_SECRET_FIXTURE_SDK;
+ globalThis.fetch=originalFetch;os.totalmem=total;os.freemem=free;
  if(ssh)await new Promise(resolve=>ssh.close(resolve));if(http)await new Promise(resolve=>http.close(resolve));
  db.close();await fs.rm(root,{recursive:true,force:true});
 }

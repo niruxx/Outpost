@@ -1,6 +1,6 @@
-# Fleet, integrations and extensibility
+# Fleet and integrations
 
-Administrators can open **Settings → Operations** for Host enrollment, Capacity & placement, Fleet recovery, Billing integrations, Extension SDK and Community catalog. Enabled extension pages are also available from **Extensions** in the main navigation. Upgrade every linked host before using the capacity and recovery protocols.
+Administrators can open **Settings → Operations** for Host enrollment, Capacity & placement, Fleet recovery, Billing integrations and Community catalog. Upgrade every linked host before using the capacity and recovery protocols.
 
 ## Install and enroll a host
 
@@ -43,7 +43,7 @@ Recovery v1 boundaries:
 | --- | --- |
 | Minecraft Java | Instance-local world/mod/config files and portable game settings; install a compatible Java runtime and any native mod dependencies on the destination. Query/RCON are disabled during port remapping. |
 | Minecraft Bedrock | Matching source/destination OS and architecture; reserve game and IPv6 ports; review native dependencies. |
-| Steam presets, including extension adapters | Matching OS and architecture and a compatible installed destination preset; review/reconfigure native game/query/RCON ports and licenses before starting. |
+| Steam presets | Matching OS and architecture and a compatible installed destination preset; review/reconfigure native game/query/RCON ports and licenses before starting. |
 | Valheim | Only worlds explicitly configured for instance-local storage. External home-directory worlds are rejected. |
 | Custom processes | Not included in this recovery importer. Use their deployment/storage-specific procedure. |
 | Billing-managed instances | Reconcile billing ownership before migration; this workflow rejects them. |
@@ -72,14 +72,22 @@ Termination is separately opt-in per connection. It stops the game and retains a
 
 Native Paymenter packaging is not included; its integration can use the signed lifecycle API.
 
-## Extension SDK and community sources
+## Community catalog
 
-See [`sdk/README.md`](../sdk/README.md) for manifests, inline page bridge, external backend helper, native game adapters and catalog signing. SDK v1 supports sandboxed UI pages, permission-checked native actions, fixed external backend endpoints and declarative native game adapters. Extensions are installed disabled after a full manifest/digest/permission review. Enable explicitly. Updates show newly requested permissions, retain five previous manifests and also start disabled; restore a prior version for rollback. An extension used by existing game instances cannot be disabled/replaced until those dependencies are migrated or removed.
+The community catalog is an administrator-curated list of trusted Ed25519 publisher keys and signed source URLs. Outpost does not ship an unverified public marketplace or silently trust arbitrary publishers. Add a curator's key after verifying it independently, sync its signed catalog and select an exact release. Review shows publisher/key fingerprint, package SHA-256, version, summary and full package content. Installation re-downloads and verifies the reviewed bytes and source trust; templates enter the existing local template library. Updates are explicit version selections, not automatic pulls. An observed package version cannot later change digest or kind, even after disappearing from a catalog. Disabling a source blocks further review/installation; installed versions remain pinned. Signatures establish provenance, not malware safety or game compatibility.
 
-The community catalog is an administrator-curated list of trusted Ed25519 publisher keys and signed source URLs. Outpost does not ship an unverified public marketplace or silently trust arbitrary publishers. Add a curator's key after verifying it independently, sync its signed catalog and select an exact release. Review shows publisher/key fingerprint, package SHA-256, version, summary, permission differences and full package content. Installation re-downloads and verifies the reviewed bytes and source trust; extensions remain disabled, and templates enter the existing local template library. Updates are explicit version selections, not automatic pulls. An observed package version cannot later change digest or kind, even after disappearing from a catalog. Disabling a source blocks further review/installation; installed versions remain pinned. Signatures establish provenance, not malware safety or game compatibility.
+Catalogs carry templates only. Extension entries in older catalogs are ignored.
+
+To publish a catalog:
+
+1. Host exact, immutable template JSON files over HTTPS and calculate their SHA-256.
+2. Write a manifest with `schemaVersion: 1`, `publisher`, an ISO `generatedAt`, and `entries: [{id,name,kind,releases:[{version,url,sha256,summary}]}]`, with `kind` set to `template`.
+3. Generate an Ed25519 key pair and keep the private key off the public host. Export the final 32 bytes of its SPKI public DER as 64 hex characters for administrators to trust.
+4. Run `node scripts/sign-catalog.mjs manifest.json private-key.pem signed-catalog.json` and publish the result. The signature covers the exact `manifest` string, so don't reserialize it.
+5. Share your public key through a channel people can verify independently. Publish a new version when a template changes; never change an existing version's digest or kind.
 
 ## Verification
 
-`npm run test:fleet` builds both workspaces and runs disposable backend fixtures. Set `OUTPOST_TEST_BROWSER_UI=1` (and `OUTPOST_TEST_BROWSER` when needed) to require the Chromium panel checks too. CI runs the browser-enabled fixture after the release resilience suite on Linux and Windows. Fixture coverage includes reservation collisions/expiry/replay, SDK permission boundaries and native adapters, signed catalog tampering/immutable pins, signed billing lifecycle/retained archives, verified restores/persistent fences and SSH host-key pinning/enrollment callbacks.
+`npm run test:fleet` builds both workspaces and runs disposable backend fixtures. Set `OUTPOST_TEST_BROWSER_UI=1` (and `OUTPOST_TEST_BROWSER` when needed) to require the Chromium panel checks too. CI runs the browser-enabled fixture after the release resilience suite on Linux and Windows. Fixture coverage includes reservation collisions/expiry/replay, signed catalog tampering/immutable pins, signed billing lifecycle/retained archives, verified restores/persistent fences and SSH host-key pinning/enrollment callbacks.
 
 Local validation used Windows Chromium and loopback HTTP/SSH with disposable data. It did **not** execute the root installer against a real Linux host, connect to a production WHMCS installation, or start every supported game across real hosts. Those deployment checks and live game/version/OS certification remain release work.

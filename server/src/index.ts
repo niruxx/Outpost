@@ -1,5 +1,4 @@
-import {fleetAdvancedRouter,enrollmentPublicRouter,recoveryDownloadRouter,billingInboundRouter,extensionUserRouter} from './routes/fleetAdvanced.routes.js';
-import {reloadExtensionAdapters} from './services/extensionService.js';
+import {fleetAdvancedRouter,enrollmentPublicRouter,recoveryDownloadRouter,billingInboundRouter} from './routes/fleetAdvanced.routes.js';
 import {gameCapabilityCatalogRouter,instanceCapabilitiesRouter} from './routes/gameCapabilities.routes.js';
 import {expireBillingServices} from './services/billingService.js';
 import {recoverEnrollmentJobs} from './services/hostEnrollmentService.js';
@@ -173,7 +172,6 @@ recoverJobs(); recoverBulkRuns(); recoverEnrollmentJobs(); recoverFleetRecoveryJ
 app.use('/api/fleet',fleetAdvancedRouter);
 app.use('/api/fleet-enrollment',enrollmentPublicRouter);
 app.use('/api/fleet-recovery',recoveryDownloadRouter);
-app.use('/api/extensions',extensionUserRouter);
 app.use('/api/workspace', workspaceRouter);
 app.use('/api/integrations/discord', discordAdminRouter);
 app.use('/api/servers/:serverId/game-workflows', gameWorkflowsRouter);
@@ -219,7 +217,6 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   res.status(status).json({ error: message });
 });
 
-reloadExtensionAdapters();
 const billingTimer=setInterval(()=>{void expireBillingServices().catch(error=>logger.error('Billing expiry check failed',error));},60000);billingTimer.unref();
 initAutomation();
 const httpServer = http.createServer(app);

@@ -1,16 +1,14 @@
-import { FileUploadQueue } from '../../components/FileUploadQueue.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FileUploadQueue, type FileUploadHandle } from '../../components/FileUploadQueue.js';
 import { FileWorkspaceTools } from '../../components/FileWorkspaceTools.js';
 import { useUnsavedChanges } from '../../lib/unsaved.js';
-
-
-import { useCallback, useEffect, useState } from 'react';
 import { SftpConnectInfo } from '../../components/SftpCard.js';
 import { useServerDetail } from './ServerContext.js';
 import { api, ApiError, downloadUrl } from '../../api/client.js';
 import type { FileEntry } from '../../api/types.js';
-import { Button, Card, ErrorText, Input } from '../../components/ui.js';
+import { Button, Card, ErrorText } from '../../components/ui.js';
 import { useConfirm } from '../../components/ConfirmDialog.js';
-import { Icon } from '../../components/icons.js';
+import { Icon, type IconName } from '../../components/icons.js';
 import { copyToClipboard, useContextMenu, type MenuItems } from '../../components/ContextMenu.js';
 import { useToast } from '../../components/Toast.js';
 import { FileHistoryModal } from '../../components/FileHistory.js';
@@ -36,12 +34,15 @@ function FileRow({ menu, children, style }: { menu: () => MenuItems; children: R
     <div
       {...contextMenu}
       style={style}
-      className="animate-fade-in-up flex items-center gap-2 px-3 py-2 transition-colors hover:bg-surface-800/50 sm:gap-3 sm:px-4"
+      className="animate-fade-in-up flex items-center gap-3 px-4 py-1.5 transition-colors hover:bg-surface-800/50"
     >
       {children}
     </div>
   );
 }
+
+/** An icon button at the end of a row. */
+const rowAction = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-400 hover:bg-surface-700 hover:text-ink-100';
 
 export function FilesTab() {
   const { serverId, can, isAdmin, isOwner } = useServerDetail();
@@ -51,6 +52,10 @@ export function FilesTab() {
   const [historyPath, setHistoryPath] = useState<string | null>(null);
   const confirm = useConfirm();
   const [path, setPath] = useState('');
+  const uploads = useRef<FileUploadHandle>(null);
+  const [panel, setPanel] = useState<'search' | 'trash' | null>(null);
+  const [uploadOptions, setUploadOptions] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [entries, setEntries] = useState<FileEntry[] | null>(null);
   const [error, setError] = useState('');
   const [editingPath, setEditingPath] = useState<string | null>(null);
@@ -95,7 +100,7 @@ export function FilesTab() {
 
   const folderMenu = useContextMenu((): MenuItems => [
     canWrite && { label: 'New folder…', icon: 'folder', onSelect: createFolder },
-    canWrite && { label: 'Upload files…', icon: 'upload', onSelect: () => document.querySelector<HTMLInputElement>('[data-upload-instance]')?.click() },
+    canWrite && { label: 'Upload files…', icon: 'upload', onSelect: () => uploads.current?.pickFiles() },
     { label: 'Refresh', icon: 'refresh', onSelect: () => load(path) },
     'separator',
     !!path && { label: 'Up one level', icon: 'chevronUp', onSelect: () => setPath(path.split('/').slice(0, -1).join('/')) },
@@ -230,7 +235,7 @@ export function FilesTab() {
         </div>
         <FileHistoryModal serverId={serverId} path={historyPath} onClose={() => setHistoryPath(null)} />
         <ErrorText>{error}</ErrorText>
-        <div className="max-h-36 overflow-auto text-xs" aria-live="polite"><p className="text-ink-400">{hint}</p>{schemaHints.length > 0 && <details><summary>Configuration schema hints ({schemaHints.length})</summary>{schemaHints.map(h => <p key={h.key}><code>{h.key}</code>: {h.type} {h.min !== undefined ? `minimum ${h.min}` : ''} {h.max !== undefined ? `maximum ${h.max}` : ''} {h.options?.join(', ')} ? {h.help}</p>)}</details>}{diagnostics.map((d,i) => <p key={i} className={d.severity === 'error' ? 'text-red-400' : 'text-amber-400'}>Line {d.line}: {d.message}</p>)}</div>
+        <div className="max-h-36 overflow-auto text-xs" aria-live="polite"><p className="text-ink-400">{hint}</p>{schemaHints.length > 0 && <details><summary>Configuration schema hints ({schemaHints.length})</summary>{schemaHints.map(h => <p key={h.key}><code>{h.key}</code>: {h.type} {h.min !== undefined ? `minimum ${h.min}` : ''} {h.max !== undefined ? `maximum ${h.max}` : ''} {h.options?.join(', ')} – {h.help}</p>)}</details>}{diagnostics.map((d,i) => <p key={i} className={d.severity === 'error' ? 'text-red-400' : 'text-amber-400'}>Line {d.line}: {d.message}</p>)}</div>
         <textarea aria-label={`Edit ${editingPath}`}
           className="console-view flex-1 resize-none rounded-lg border border-surface-700 bg-surface-900 p-4 text-[13px] text-ink-200 focus:outline-none focus:ring-2 focus:ring-accent-600/60"
           value={editorContent}
@@ -246,102 +251,132 @@ export function FilesTab() {
   }
 
   const segments = path ? path.split('/') : [];
+  const toggle = (active: boolean, icon: IconName, label: string, onClick: () => void) => (
+    <Button variant={active ? 'default' : 'ghost'} aria-pressed={active} onClick={onClick}>
+      <Icon name={icon} className="h-4 w-4" />
+      {label}
+    </Button>
+  );
+  // The heading and the rows share these widths so the columns line up.
+  const actionsWidth = canWrite ? 'w-[6.75rem]' : 'w-9';
 
   return (
     <div className="space-y-3">
-      <SftpConnectInfo serverId={serverId} />
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <button className="text-sm text-accent-500 hover:underline" onClick={() => setPath('')}>
-            server
-          </button>
-          {segments.map((seg, i) => (
-            <span key={i} className="flex min-w-0 items-center gap-2 text-sm text-ink-400">
-              /
-              <button className="truncate hover:text-accent-500 hover:underline" onClick={() => setPath(segments.slice(0, i + 1).join('/'))}>
-                {seg}
-              </button>
-            </span>
-          ))}
-        </div>
-        {canWrite && (
-          <div className="flex gap-2">
-
-            <Button onClick={createFolder}>New folder</Button>
-          </div>
-        )}
-      </div>
-
-      {canWrite && <FileUploadQueue serverId={serverId} basePath={path} onChanged={() => load(path)} />}
-      <FileWorkspaceTools serverId={serverId} canWrite={canWrite} onChanged={() => load(path)} onOpen={entry => openFile({name: entry.path.split('/').pop()!, path: entry.path, size: entry.size, isDirectory: false, modifiedAt: ''})} />
       <ErrorText>{error}</ErrorText>
+      <Card
+        className={`overflow-hidden ${dragging ? 'ring-2 ring-accent-400' : ''}`}
+        onDragOver={(e: React.DragEvent) => {
+          if (!canWrite || !e.dataTransfer.types.includes('Files')) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e: React.DragEvent) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e: React.DragEvent) => {
+          setDragging(false);
+          if (canWrite) uploads.current?.drop(e);
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-surface-700 px-4 py-3">
+          {canWrite && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => uploads.current?.pickFiles()}>Upload files</Button>
+              <Button onClick={() => uploads.current?.pickFolder()}>Upload folder</Button>
+              <Button onClick={createFolder}>New folder</Button>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1">
+            {toggle(panel === 'search', 'search', 'Search files', () => setPanel(panel === 'search' ? null : 'search'))}
+            {toggle(panel === 'trash', 'trash', 'Recycle bin', () => setPanel(panel === 'trash' ? null : 'trash'))}
+            {canWrite && toggle(uploadOptions, 'settings', 'Upload options', () => setUploadOptions(!uploadOptions))}
+          </div>
+        </div>
 
-      <Card {...folderMenu} className="divide-y divide-surface-800">
-        {entries === null ? (
-          <p className="px-4 py-3 text-sm text-ink-500">Loading…</p>
-        ) : entries.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-ink-500">This folder is empty.</p>
-        ) : (
-          entries.map((entry, i) => (
-            <FileRow key={entry.path} menu={entryMenu(entry)} style={{ animationDelay: `${Math.min(i, 20) * 18}ms` }}>
-              <button
-                className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm"
-                onClick={() => (entry.isDirectory ? setPath(entry.path) : openFile(entry))}
-              >
-                <span className="shrink-0">{entry.isDirectory ? '📁' : '📄'}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-ink-200">{entry.name}</span>
-                  {/* Phones: size and date go under the name instead of in their own columns. */}
-                  <span className="block truncate text-xs text-ink-500 sm:hidden">
-                    {entry.isDirectory ? '' : `${formatSize(entry.size)} · `}
-                    {new Date(entry.modifiedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
-                  </span>
-                </span>
-              </button>
-              <span className="hidden w-20 shrink-0 text-right text-xs text-ink-500 sm:block">
-                {entry.isDirectory ? '' : formatSize(entry.size)}
+        {canWrite && <FileUploadQueue ref={uploads} serverId={serverId} basePath={path} showOptions={uploadOptions} onChanged={() => load(path)} />}
+        {panel && <FileWorkspaceTools serverId={serverId} tab={panel} canWrite={canWrite} onChanged={() => load(path)} onOpen={(entry) => openFile({ name: entry.path.split('/').pop()!, path: entry.path, size: entry.size, isDirectory: false, modifiedAt: '' })} />}
+
+        <nav aria-label="Current folder" className="flex items-center gap-2 border-b border-surface-700 px-4 py-2 text-sm">
+          <button type="button" className={rowAction} disabled={!path} onClick={() => setPath(segments.slice(0, -1).join('/'))} title="Up one level" aria-label="Up one level">
+            <Icon name="chevronUp" className={`h-4 w-4 ${path ? '' : 'opacity-30'}`} />
+          </button>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <button type="button" className={segments.length ? 'text-accent-400 hover:underline' : 'font-medium text-ink-100'} onClick={() => setPath('')}>
+              server
+            </button>
+            {segments.map((seg, i) => (
+              <span key={i} className="flex min-w-0 items-center gap-1.5">
+                <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-ink-500" />
+                <button type="button" className={`truncate ${i < segments.length - 1 ? 'text-accent-400 hover:underline' : 'font-medium text-ink-100'}`} onClick={() => setPath(segments.slice(0, i + 1).join('/'))}>
+                  {seg}
+                </button>
               </span>
-              <span className="hidden w-36 shrink-0 text-right text-xs text-ink-500 md:block">
-                {new Date(entry.modifiedAt).toLocaleString()}
-              </span>
-              <div className="flex shrink-0 gap-0.5 sm:gap-1">
-                {!entry.isDirectory && (
-                  <a
-                    className="flex items-center rounded p-2 text-xs text-ink-400 hover:bg-surface-700 hover:text-ink-200 sm:px-2 sm:py-1"
-                    href={fileUrl(entry)}
-                    title="Download"
-                    aria-label={`Download ${entry.name}`}
+            ))}
+          </div>
+          <button type="button" className={rowAction} onClick={() => load(path)} title="Refresh" aria-label="Refresh">
+            <Icon name="refresh" className="h-4 w-4" />
+          </button>
+        </nav>
+
+        <div {...folderMenu} className="min-h-[12rem]">
+          <div aria-hidden="true" className="hidden items-center gap-3 border-b border-surface-800 px-4 py-2 text-xs font-medium text-ink-400 sm:flex">
+            <span className="flex-1">Name</span>
+            <span className="w-20 shrink-0 text-right">Size</span>
+            <span className="hidden w-40 shrink-0 text-right md:block">Modified</span>
+            <span className={`shrink-0 ${actionsWidth}`} />
+          </div>
+          {entries === null ? (
+            <p className="px-4 py-6 text-sm text-ink-400">Loading…</p>
+          ) : entries.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-ink-400">This folder is empty.{canWrite && ' Drop files here to upload them.'}</p>
+          ) : (
+            <div className="divide-y divide-surface-800">
+              {entries.map((entry, i) => (
+                <FileRow key={entry.path} menu={entryMenu(entry)} style={{ animationDelay: `${Math.min(i, 20) * 18}ms` }}>
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-1.5 text-left text-sm"
+                    onClick={() => (entry.isDirectory ? setPath(entry.path) : openFile(entry))}
                   >
-                    <Icon name="update" className="h-4 w-4 sm:hidden" />
-                    <span className="hidden sm:inline">Download</span>
-                  </a>
-                )}
-                {canWrite && (
-                  <>
-                    <button
-                      className="flex items-center rounded p-2 text-xs text-ink-400 hover:bg-surface-700 hover:text-ink-200 sm:px-2 sm:py-1"
-                      onClick={() => renameEntry(entry)}
-                      title="Rename"
-                      aria-label={`Rename ${entry.name}`}
-                    >
-                      <Icon name="edit" className="h-4 w-4 sm:hidden" />
-                      <span className="hidden sm:inline">Rename</span>
-                    </button>
-                    <button
-                      className="flex items-center rounded p-2 text-xs text-red-400 hover:bg-red-500/10 sm:px-2 sm:py-1"
-                      onClick={() => deleteEntry(entry)}
-                      title="Delete"
-                      aria-label={`Delete ${entry.name}`}
-                    >
-                      <Icon name="trash" className="h-4 w-4 sm:hidden" />
-                      <span className="hidden sm:inline">Delete</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </FileRow>
-          ))
-        )}
+                    <Icon name={entry.isDirectory ? 'folder' : 'file'} className={`h-5 w-5 shrink-0 ${entry.isDirectory ? 'text-accent-400' : 'text-ink-400'}`} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-ink-100">{entry.name}</span>
+                      {/* Phones: size and date go under the name instead of in their own columns. */}
+                      <span className="block truncate text-xs text-ink-400 sm:hidden">
+                        {entry.isDirectory ? '' : `${formatSize(entry.size)} · `}
+                        {new Date(entry.modifiedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                      </span>
+                    </span>
+                  </button>
+                  <span className="hidden w-20 shrink-0 text-right text-xs tabular-nums text-ink-400 sm:block">
+                    {entry.isDirectory ? '—' : formatSize(entry.size)}
+                  </span>
+                  <span className="hidden w-40 shrink-0 text-right text-xs tabular-nums text-ink-400 md:block">
+                    {new Date(entry.modifiedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                  </span>
+                  <div className={`flex shrink-0 justify-end ${actionsWidth}`}>
+                    {!entry.isDirectory && (
+                      <a className={rowAction} href={fileUrl(entry)} title="Download" aria-label={`Download ${entry.name}`}>
+                        <Icon name="download" className="h-4 w-4" />
+                      </a>
+                    )}
+                    {canWrite && (
+                      <>
+                        <button type="button" className={rowAction} onClick={() => renameEntry(entry)} title="Rename" aria-label={`Rename ${entry.name}`}>
+                          <Icon name="edit" className="h-4 w-4" />
+                        </button>
+                        <button type="button" className={`${rowAction} hover:!bg-red-500/10 hover:!text-red-400`} onClick={() => deleteEntry(entry)} title="Delete" aria-label={`Delete ${entry.name}`}>
+                          <Icon name="trash" className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </FileRow>
+              ))}
+            </div>
+          )}
+        </div>
+        <SftpConnectInfo serverId={serverId} />
       </Card>
       <FileHistoryModal serverId={serverId} path={historyPath} onClose={() => setHistoryPath(null)} />
     </div>
